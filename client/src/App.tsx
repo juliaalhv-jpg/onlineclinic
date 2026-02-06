@@ -4,13 +4,22 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
+import Login from "@/pages/auth/Login";
+import SpecialistDashboard from "@/pages/dashboard/SpecialistDashboard";
+import PatientsList from "@/pages/patients/PatientsList";
+import PatientDetails from "@/pages/patients/PatientDetails";
+import ProtocolBuilder from "@/pages/protocols/ProtocolBuilder";
+import PatientDashboard from "@/pages/dashboard/PatientDashboard";
 
 function Router() {
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
+      <Route path="/" component={Login} />
+      <Route path="/dashboard" component={SpecialistDashboard} />
+      <Route path="/patients" component={PatientsList} />
+      <Route path="/patients/:id" component={PatientDetails} />
+      <Route path="/protocols" component={ProtocolBuilder} />
+      <Route path="/patient-dashboard" component={PatientDashboard} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -1,0 +1,282 @@
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { 
+  ArrowLeft, 
+  Search, 
+  Plus, 
+  Trash2, 
+  Save, 
+  Send,
+  GripVertical,
+  Pill,
+  Apple,
+  Moon,
+  Info
+} from "lucide-react";
+import { MainLayout } from "@/components/layout/MainLayout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+
+// Mock Library Data
+const LIBRARY_ITEMS = [
+  { id: "lib-1", type: "supplement", name: "Magnesium Glycinate", defaultDosage: "400 mg", category: "Минералы" },
+  { id: "lib-2", type: "supplement", name: "Vitamin D3 + K2", defaultDosage: "5000 IU", category: "Витамины" },
+  { id: "lib-3", type: "supplement", name: "Omega-3 (EPA/DHA)", defaultDosage: "1000 mg", category: "Жирные кислоты" },
+  { id: "lib-4", type: "supplement", name: "Berberine", defaultDosage: "500 mg", category: "Экстракты" },
+  { id: "lib-5", type: "supplement", name: "Zinc Picolinate", defaultDosage: "25 mg", category: "Минералы" },
+  { id: "lib-6", type: "diet", name: "LCHF (Low Carb)", defaultDosage: "", category: "Питание" },
+  { id: "lib-7", type: "diet", name: "FODMAP", defaultDosage: "", category: "Питание" },
+  { id: "lib-8", type: "lifestyle", name: "Сон (Гигиена)", defaultDosage: "", category: "Образ жизни" },
+  { id: "lib-9", type: "lifestyle", name: "Медитация", defaultDosage: "15 мин", category: "Образ жизни" },
+];
+
+export default function ProtocolBuilder() {
+  const [_, setLocation] = useLocation();
+  const { toast } = useToast();
+  const [draftItems, setDraftItems] = useState<any[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const addToDraft = (item: any) => {
+    setDraftItems([...draftItems, { ...item, uniqueId: Math.random().toString(), dosage: item.defaultDosage, frequency: "", duration: "" }]);
+  };
+
+  const removeFromDraft = (uniqueId: string) => {
+    setDraftItems(draftItems.filter(i => i.uniqueId !== uniqueId));
+  };
+
+  const updateItem = (uniqueId: string, field: string, value: string) => {
+    setDraftItems(draftItems.map(i => i.uniqueId === uniqueId ? { ...i, [field]: value } : i));
+  };
+
+  const handlePublish = () => {
+    toast({
+      title: "Протокол опубликован",
+      description: "Пациент получил уведомление и доступ к протоколу.",
+    });
+    setTimeout(() => setLocation("/dashboard"), 1500);
+  };
+
+  const filteredLibrary = LIBRARY_ITEMS.filter(i => 
+    i.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    i.category.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <MainLayout>
+      <div className="space-y-6 h-[calc(100vh-8rem)] flex flex-col">
+        
+        {/* Header */}
+        <div className="flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-4">
+            <Link href="/dashboard">
+              <Button variant="ghost" size="icon">
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+            </Link>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight">Новый протокол</h1>
+              <p className="text-sm text-muted-foreground">Конструктор назначений</p>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline">
+              <Save className="mr-2 h-4 w-4" />
+              Черновик
+            </Button>
+            <Button onClick={handlePublish}>
+              <Send className="mr-2 h-4 w-4" />
+              Опубликовать
+            </Button>
+          </div>
+        </div>
+
+        {/* Main Workspace */}
+        <div className="grid grid-cols-12 gap-6 flex-1 min-h-0">
+          
+          {/* LEFT: Library */}
+          <Card className="col-span-4 flex flex-col h-full border-r shadow-none rounded-none md:rounded-lg">
+            <CardHeader className="pb-3 px-4">
+              <CardTitle className="text-base">Библиотека назначений</CardTitle>
+              <div className="relative mt-2">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input 
+                  placeholder="Поиск БАД, диет, рекомендаций..." 
+                  className="pl-9 bg-muted/30" 
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+            </CardHeader>
+            <CardContent className="flex-1 overflow-y-auto px-2 pb-2">
+              <Tabs defaultValue="all" className="w-full">
+                <TabsList className="w-full grid grid-cols-4 mb-4 h-9">
+                  <TabsTrigger value="all" className="text-xs">Все</TabsTrigger>
+                  <TabsTrigger value="supplements" className="text-xs">БАД</TabsTrigger>
+                  <TabsTrigger value="diet" className="text-xs">Еда</TabsTrigger>
+                  <TabsTrigger value="lifestyle" className="text-xs">Live</TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="all" className="space-y-2 mt-0">
+                  {filteredLibrary.map((item) => (
+                    <div 
+                      key={item.id} 
+                      className="flex items-center justify-between p-3 rounded-md border bg-card hover:bg-accent hover:text-accent-foreground cursor-pointer transition-colors group"
+                      onClick={() => addToDraft(item)}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`h-8 w-8 rounded flex items-center justify-center bg-muted text-muted-foreground group-hover:bg-background`}>
+                          {item.type === 'supplement' && <Pill className="h-4 w-4" />}
+                          {item.type === 'diet' && <Apple className="h-4 w-4" />}
+                          {item.type === 'lifestyle' && <Moon className="h-4 w-4" />}
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">{item.name}</p>
+                          <p className="text-[10px] text-muted-foreground">{item.category}</p>
+                        </div>
+                      </div>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 opacity-0 group-hover:opacity-100">
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </TabsContent>
+                {/* Other tabs would mock filtering similarly */}
+              </Tabs>
+            </CardContent>
+          </Card>
+
+          {/* RIGHT: Builder Canvas */}
+          <Card className="col-span-8 flex flex-col h-full bg-muted/10 shadow-inner">
+            <CardHeader className="pb-4 border-b bg-background rounded-t-lg">
+              <div className="grid gap-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="protocol-name">Название протокола</Label>
+                    <Input id="protocol-name" placeholder="Например: Базовая поддержка ЖКТ" className="font-medium" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Пациент</Label>
+                    <Select defaultValue="pat-1">
+                      <SelectTrigger>
+                        <SelectValue placeholder="Выберите пациента" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pat-1">Алексей Иванов</SelectItem>
+                        <SelectItem value="pat-2">Мария Петрова</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+            </CardHeader>
+            
+            <CardContent className="flex-1 overflow-y-auto p-6 space-y-4">
+              {draftItems.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-muted-foreground border-2 border-dashed rounded-lg p-12">
+                  <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center mb-4">
+                    <Plus className="h-6 w-6" />
+                  </div>
+                  <h3 className="text-lg font-medium">Протокол пуст</h3>
+                  <p className="text-sm text-center max-w-xs mt-2">
+                    Выберите назначения из библиотеки слева, чтобы добавить их в этот протокол.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {draftItems.map((item, index) => (
+                    <div key={item.uniqueId} className="group relative flex gap-4 p-4 rounded-lg border bg-background shadow-sm hover:shadow-md transition-all animate-in slide-in-from-left-2 duration-300">
+                      <div className="absolute left-0 top-0 bottom-0 w-1.5 rounded-l-lg bg-primary/20 group-hover:bg-primary transition-colors" />
+                      
+                      <div className="mt-2 text-muted-foreground cursor-grab active:cursor-grabbing">
+                        <GripVertical className="h-4 w-4" />
+                      </div>
+
+                      <div className="flex-1 space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className="uppercase text-[10px] tracking-wider">{item.type}</Badge>
+                            <h4 className="font-semibold text-base">{item.name}</h4>
+                          </div>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            onClick={() => removeFromDraft(item.uniqueId)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div className="space-y-1.5">
+                            <Label className="text-xs text-muted-foreground">Дозировка</Label>
+                            <Input 
+                              value={item.dosage} 
+                              onChange={(e) => updateItem(item.uniqueId, 'dosage', e.target.value)}
+                              className="h-8 text-sm" 
+                              placeholder="500 мг"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label className="text-xs text-muted-foreground">Частота</Label>
+                            <Select 
+                              onValueChange={(v) => updateItem(item.uniqueId, 'frequency', v)}
+                            >
+                              <SelectTrigger className="h-8 text-sm">
+                                <SelectValue placeholder="Выбрать" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="1">1 раз в день</SelectItem>
+                                <SelectItem value="2">2 раза в день</SelectItem>
+                                <SelectItem value="3">3 раза в день</SelectItem>
+                                <SelectItem value="m">Утром</SelectItem>
+                                <SelectItem value="e">Вечером</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label className="text-xs text-muted-foreground">Длительность</Label>
+                            <Select
+                              onValueChange={(v) => updateItem(item.uniqueId, 'duration', v)}
+                            >
+                              <SelectTrigger className="h-8 text-sm">
+                                <SelectValue placeholder="Выбрать" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="1m">1 месяц</SelectItem>
+                                <SelectItem value="2m">2 месяца</SelectItem>
+                                <SelectItem value="3m">3 месяца</SelectItem>
+                                <SelectItem value="c">Постоянно</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <Label className="text-xs text-muted-foreground">Комментарий для пациента</Label>
+                          <Input 
+                            className="h-8 text-sm bg-muted/20" 
+                            placeholder="Например: Принимать после еды..." 
+                            value={item.notes || ""}
+                            onChange={(e) => updateItem(item.uniqueId, 'notes', e.target.value)}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </MainLayout>
+  );
+}
