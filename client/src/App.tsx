@@ -10,6 +10,8 @@ import PatientsList from "@/pages/patients/PatientsList";
 import PatientDetails from "@/pages/patients/PatientDetails";
 import ProtocolBuilder from "@/pages/protocols/ProtocolBuilder";
 import PatientDashboard from "@/pages/dashboard/PatientDashboard";
+import ReferencesGrid from "@/pages/references/ReferencesGrid";
+import ReferenceSupplements from "@/pages/references/Supplements";
 
 function Router() {
   return (
@@ -20,6 +22,10 @@ function Router() {
       <Route path="/patients/:id" component={PatientDetails} />
       <Route path="/protocols" component={ProtocolBuilder} />
       <Route path="/patient-dashboard" component={PatientDashboard} />
+      <Route path="/references" component={ReferencesGrid} />
+      <Route path="/references/supplements" component={ReferenceSupplements} />
+      {/* Fallback routes for other references to show the grid */}
+      <Route path="/references/:any" component={ReferencesGrid} />
       <Route component={NotFound} />
     </Switch>
   );

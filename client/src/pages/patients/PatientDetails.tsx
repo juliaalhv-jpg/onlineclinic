@@ -10,7 +10,11 @@ import {
   Activity, 
   MessageSquare,
   ClipboardCheck,
-  Plus
+  Plus,
+  ClipboardList,
+  BookOpen,
+  FileSearch,
+  CheckCircle2
 } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
@@ -20,12 +24,26 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { MOCK_PATIENTS, MOCK_PROTOCOLS } from "@/lib/mockData";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
 
 export default function PatientDetails() {
   const { id } = useParams();
+  const [_, setLocation] = useLocation();
+  const { toast } = useToast();
   const patient = MOCK_PATIENTS.find(p => p.id === id) || MOCK_PATIENTS[0];
   const activeProtocol = MOCK_PROTOCOLS.find(p => p.patientId === patient.id);
+
+  const handleAction = (label: string, route?: string) => {
+    if (route) {
+      setLocation(route);
+    } else {
+      toast({
+        title: "Действие: " + label,
+        description: "Функционал в разработке для данного прототипа.",
+      });
+    }
+  };
 
   return (
     <MainLayout>
@@ -44,8 +62,8 @@ export default function PatientDetails() {
         </div>
 
         {/* Profile Card */}
-        <div className="flex flex-col md:flex-row gap-6 items-start">
-          <Card className="w-full md:w-80 shrink-0">
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
+          <Card className="w-full lg:w-80 shrink-0">
             <CardContent className="pt-6">
               <div className="flex flex-col items-center text-center">
                 <Avatar className="h-24 w-24 mb-4 border-4 border-muted/20">
@@ -67,10 +85,46 @@ export default function PatientDetails() {
                     <Phone className="h-4 w-4" />
                     <span>+7 (999) 000-00-00</span>
                   </div>
-                  <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                    <MapPin className="h-4 w-4" />
-                    <span>Москва, РФ</span>
-                  </div>
+                </div>
+
+                {/* QUICK ACTIONS - MANDATORY CLICKABLE */}
+                <div className="mt-8 w-full space-y-2">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase text-left mb-3">Быстрые действия</p>
+                  <Button 
+                    variant="outline" className="w-full justify-start h-10 hover:bg-primary/5 hover:text-primary transition-colors"
+                    onClick={() => handleAction("Добавить анализ")}
+                  >
+                    <FileSearch className="mr-2 h-4 w-4 text-blue-500" />
+                    Добавить анализ
+                  </Button>
+                  <Button 
+                    variant="outline" className="w-full justify-start h-10 hover:bg-primary/5 hover:text-primary transition-colors"
+                    onClick={() => handleAction("Протокол", "/protocols")}
+                  >
+                    <ClipboardList className="mr-2 h-4 w-4 text-emerald-500" />
+                    Протокол
+                  </Button>
+                  <Button 
+                    variant="outline" className="w-full justify-start h-10 hover:bg-primary/5 hover:text-primary transition-colors"
+                    onClick={() => handleAction("Консультация")}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4 text-orange-500" />
+                    Консультация
+                  </Button>
+                  <Button 
+                    variant="outline" className="w-full justify-start h-10 hover:bg-primary/5 hover:text-primary transition-colors"
+                    onClick={() => handleAction("Анкета")}
+                  >
+                    <CheckCircle2 className="mr-2 h-4 w-4 text-purple-500" />
+                    Анкета
+                  </Button>
+                  <Button 
+                    variant="outline" className="w-full justify-start h-10 hover:bg-primary/5 hover:text-primary transition-colors"
+                    onClick={() => handleAction("Урок")}
+                  >
+                    <BookOpen className="mr-2 h-4 w-4 text-cyan-500" />
+                    Урок
+                  </Button>
                 </div>
 
                 <div className="mt-6 w-full pt-6 border-t">
@@ -82,11 +136,6 @@ export default function PatientDetails() {
                   </div>
                   <Progress value={patient.compliance} className="h-2" />
                 </div>
-
-                <Button className="w-full mt-6" variant="outline">
-                  <MessageSquare className="mr-2 h-4 w-4" />
-                  Написать сообщение
-                </Button>
               </div>
             </CardContent>
           </Card>
@@ -94,35 +143,24 @@ export default function PatientDetails() {
           {/* Main Tabs Area */}
           <div className="flex-1 w-full min-w-0">
             <Tabs defaultValue="overview" className="w-full">
-              <TabsList className="w-full justify-start h-12 bg-background border-b rounded-none p-0 gap-6">
-                <TabsTrigger 
-                  value="overview" 
-                  className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none px-0 py-3"
-                >
-                  Обзор
-                </TabsTrigger>
-                <TabsTrigger 
-                  value="protocols" 
-                  className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none px-0 py-3"
-                >
-                  Протоколы
-                </TabsTrigger>
-                <TabsTrigger 
-                  value="labs" 
-                  className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none px-0 py-3"
-                >
-                  Анализы
-                </TabsTrigger>
-                <TabsTrigger 
-                  value="notes" 
-                  className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none px-0 py-3"
-                >
-                  Заметки
-                </TabsTrigger>
+              <TabsList className="w-full justify-start h-12 bg-background border-b rounded-none p-0 gap-6 overflow-x-auto scrollbar-hide">
+                {["overview", "profile", "notes", "labs", "protocols", "timeline", "chat"].map((tab) => (
+                  <TabsTrigger 
+                    key={tab}
+                    value={tab} 
+                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none px-0 py-3 uppercase text-[10px] font-bold tracking-wider"
+                  >
+                    {tab === 'overview' ? 'Синопсис' : 
+                     tab === 'profile' ? 'Профиль' :
+                     tab === 'notes' ? 'Примечания' :
+                     tab === 'labs' ? 'Анализы' :
+                     tab === 'protocols' ? 'Протоколы' :
+                     tab === 'timeline' ? 'Таймлайн' : 'Чат'}
+                  </TabsTrigger>
+                ))}
               </TabsList>
 
               <TabsContent value="overview" className="mt-6 space-y-6">
-                {/* Active Protocol Summary */}
                 <Card className="border-l-4 border-l-primary">
                   <CardHeader>
                     <div className="flex justify-between items-center">
@@ -135,7 +173,7 @@ export default function PatientDetails() {
                       {activeProtocol ? (
                         <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100">Активен</Badge>
                       ) : (
-                        <Button size="sm">Создать</Button>
+                        <Button size="sm" onClick={() => setLocation("/protocols")}>Создать</Button>
                       )}
                     </div>
                   </CardHeader>
@@ -173,7 +211,6 @@ export default function PatientDetails() {
                   )}
                 </Card>
 
-                {/* Clinical Notes / Alerts */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <Card>
                     <CardHeader className="pb-2">
@@ -192,57 +229,67 @@ export default function PatientDetails() {
                       </div>
                     </CardContent>
                   </Card>
-
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base">Следующий визит</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="flex items-center gap-4">
-                        <div className="h-10 w-10 rounded bg-primary/10 flex items-center justify-center text-primary">
-                          <CalendarIcon className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <p className="font-medium">24 Февраля, 2024</p>
-                          <p className="text-sm text-muted-foreground">10:00 - Видеоконсультация</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
                 </div>
               </TabsContent>
 
-              <TabsContent value="protocols">
+              <TabsContent value="profile" className="mt-6">
                 <Card>
                   <CardHeader>
-                    <div className="flex justify-between">
-                      <CardTitle>История протоколов</CardTitle>
-                      <Button>
-                        <Plus className="mr-2 h-4 w-4" /> Новый протокол
-                      </Button>
+                    <div className="flex justify-between items-center">
+                      <CardTitle>Личные данные</CardTitle>
+                      <Button variant="outline" size="sm">Редактировать</Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                     <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-1">
+                          <p className="text-xs text-muted-foreground uppercase">ФИО</p>
+                          <p className="text-sm font-medium">{patient.fullName}</p>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-xs text-muted-foreground uppercase">Дата рождения</p>
+                          <p className="text-sm font-medium">12.05.1990 (34 года)</p>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-xs text-muted-foreground uppercase">Телефон</p>
+                          <p className="text-sm font-medium">+7 (999) 000-00-00</p>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-xs text-muted-foreground uppercase">Город</p>
+                          <p className="text-sm font-medium">Москва</p>
+                        </div>
+                     </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              {/* Other tabs with minimal content for protocol requirements */}
+              <TabsContent value="notes" className="mt-6">
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle>Заметки и примечания</CardTitle>
+                    <Button size="sm"><Plus className="mr-2 h-4 w-4" /> Добавить</Button>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="p-12 text-center text-muted-foreground border-2 border-dashed rounded-lg">
+                       Заметок пока нет
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="labs" className="mt-6">
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle>Анализы</CardTitle>
+                    <div className="flex gap-2">
+                       <Button variant="outline" size="sm">Импорт Excel</Button>
+                       <Button size="sm"><Plus className="mr-2 h-4 w-4" /> Добавить</Button>
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-4">
-                      {MOCK_PROTOCOLS.filter(p => p.patientId === patient.id).map(p => (
-                        <div key={p.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors">
-                          <div className="flex items-center gap-4">
-                            <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
-                              <ClipboardCheck className="h-5 w-5" />
-                            </div>
-                            <div>
-                              <p className="font-medium">{p.title}</p>
-                              <p className="text-xs text-muted-foreground">Создан: {p.createdAt}</p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50">
-                              Активен
-                            </Badge>
-                            <Button variant="ghost" size="sm">Просмотр</Button>
-                          </div>
-                        </div>
-                      ))}
+                    <div className="p-12 text-center text-muted-foreground border-2 border-dashed rounded-lg">
+                       Анализов пока нет
                     </div>
                   </CardContent>
                 </Card>

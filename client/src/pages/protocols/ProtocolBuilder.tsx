@@ -1,5 +1,3 @@
-import { useState } from "react";
-import { Link, useLocation } from "wouter";
 import { 
   ArrowLeft, 
   Search, 
@@ -13,6 +11,7 @@ import {
   Moon,
   Info
 } from "lucide-react";
+import { Link, useLocation } from "wouter";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,9 +19,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 // Mock Library Data
 const LIBRARY_ITEMS = [
@@ -147,7 +146,6 @@ export default function ProtocolBuilder() {
                     </div>
                   ))}
                 </TabsContent>
-                {/* Other tabs would mock filtering similarly */}
               </Tabs>
             </CardContent>
           </Card>

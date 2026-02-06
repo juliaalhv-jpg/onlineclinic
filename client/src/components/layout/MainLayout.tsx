@@ -10,7 +10,8 @@ import {
   Calendar, 
   BarChart,
   LogOut,
-  Bell
+  Bell,
+  Database
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -25,6 +26,7 @@ const NAVIGATION_ITEMS = [
   { icon: BookOpen, label: "База знаний", href: "/knowledge" },
   { icon: Calendar, label: "Календарь", href: "/calendar" },
   { icon: BarChart, label: "Отчёты", href: "/reports" },
+  { icon: Database, label: "Справочники", href: "/references" },
 ];
 
 export function Sidebar() {
@@ -45,7 +47,7 @@ export function Sidebar() {
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto py-6 px-3 space-y-1">
         {NAVIGATION_ITEMS.map((item) => {
-          const isActive = location === item.href;
+          const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
           return (
             <Link key={item.href} href={item.href}>
               <a className={cn(
@@ -102,7 +104,6 @@ export function Topbar() {
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background/95 px-6 backdrop-blur supports-[backdrop-filter]:bg-background/60 pl-72">
       <div className="flex-1">
         <h1 className="text-lg font-semibold text-foreground">
-          {/* Breadcrumbs could go here */}
           Панель управления
         </h1>
       </div>
