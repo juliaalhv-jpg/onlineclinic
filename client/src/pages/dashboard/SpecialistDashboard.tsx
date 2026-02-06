@@ -4,17 +4,14 @@ import {
   FileCheck, 
   AlertTriangle, 
   Plus, 
-  Search,
   ArrowUpRight,
-  Clock,
   CalendarDays
 } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { DASHBOARD_STATS, MOCK_PATIENTS } from "@/lib/mockData";
+import { DASHBOARD_STATS, MOCK_CLIENTS } from "@/lib/mockData";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export default function SpecialistDashboard() {
@@ -26,12 +23,12 @@ export default function SpecialistDashboard() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Обзор</h1>
-            <p className="text-muted-foreground mt-1">Доброе утро, Елена. Вот сводка по вашим пациентам.</p>
+            <p className="text-muted-foreground mt-1">Доброе утро, Елена. Вот сводка по вашим клиентам.</p>
           </div>
           <div className="flex items-center gap-2">
             <Button className="shadow-md shadow-primary/20">
               <Plus className="mr-2 h-4 w-4" />
-              Добавить пациента
+              Добавить клиента
             </Button>
           </div>
         </div>
@@ -40,11 +37,11 @@ export default function SpecialistDashboard() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card className="hover:shadow-md transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Активные пациенты</CardTitle>
+              <CardTitle className="text-sm font-medium">Активные клиенты</CardTitle>
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{DASHBOARD_STATS.activePatients}</div>
+              <div className="text-2xl font-bold">{DASHBOARD_STATS.activeClients}</div>
               <p className="text-xs text-muted-foreground mt-1 flex items-center">
                 <span className="text-emerald-600 flex items-center mr-1">
                   <ArrowUpRight className="h-3 w-3 mr-0.5" /> +2
@@ -88,21 +85,21 @@ export default function SpecialistDashboard() {
             <CardContent>
               <div className="text-2xl font-bold text-destructive">{DASHBOARD_STATS.lowCompliance}</div>
               <p className="text-xs text-destructive/80 mt-1">
-                Пациенты в зоне риска
+                Клиенты в зоне риска
               </p>
             </CardContent>
           </Card>
         </div>
 
-        {/* Main Content Area: Patients & Schedule */}
+        {/* Main Content Area: Clients & Schedule */}
         <div className="grid gap-8 md:grid-cols-7">
           
-          {/* Recent Patients Table */}
+          {/* Recent Clients Table */}
           <Card className="col-span-4 shadow-sm">
             <CardHeader className="px-6 py-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>Пациенты</CardTitle>
+                  <CardTitle>Клиенты</CardTitle>
                   <CardDescription>Последняя активность</CardDescription>
                 </div>
                 <Button variant="outline" size="sm" className="h-8">
@@ -112,19 +109,19 @@ export default function SpecialistDashboard() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="space-y-0 divide-y">
-                {MOCK_PATIENTS.map((patient) => (
-                  <div key={patient.id} className="flex items-center justify-between p-4 px-6 hover:bg-muted/30 transition-colors group cursor-pointer">
+                {MOCK_CLIENTS.map((client) => (
+                  <div key={client.id} className="flex items-center justify-between p-4 px-6 hover:bg-muted/30 transition-colors group cursor-pointer">
                     <div className="flex items-center gap-4">
                       <Avatar className="h-9 w-9 border-2 border-background shadow-sm">
-                        <AvatarImage src={patient.avatar} />
-                        <AvatarFallback>{patient.fullName[0]}</AvatarFallback>
+                        <AvatarImage src={client.avatar} />
+                        <AvatarFallback>{client.fullName[0]}</AvatarFallback>
                       </Avatar>
                       <div>
                         <p className="text-sm font-medium leading-none group-hover:text-primary transition-colors">
-                          {patient.fullName}
+                          {client.fullName}
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          {patient.diagnosis.join(", ")}
+                          {client.diagnosis.join(", ")}
                         </p>
                       </div>
                     </div>
@@ -132,14 +129,14 @@ export default function SpecialistDashboard() {
                       <div className="text-right hidden sm:block">
                         <p className="text-xs font-medium text-foreground">Комплаенс</p>
                         <p className={`text-xs ${
-                          patient.compliance > 80 ? "text-emerald-600" : 
-                          patient.compliance < 50 ? "text-destructive" : "text-amber-600"
+                          client.compliance > 80 ? "text-emerald-600" : 
+                          client.compliance < 50 ? "text-destructive" : "text-amber-600"
                         }`}>
-                          {patient.compliance}%
+                          {client.compliance}%
                         </p>
                       </div>
-                      <Badge variant={patient.status === 'new' ? 'default' : 'secondary'} className="rounded-full">
-                        {patient.status === 'new' ? 'Новый' : 'Активен'}
+                      <Badge variant={client.status === 'new' ? 'default' : 'secondary'} className="rounded-full">
+                        {client.status === 'new' ? 'Новый' : 'Активен'}
                       </Badge>
                     </div>
                   </div>

@@ -20,7 +20,7 @@ import { CURRENT_SPECIALIST } from "@/lib/mockData";
 
 const NAVIGATION_ITEMS = [
   { icon: LayoutDashboard, label: "Дашборд", href: "/dashboard" },
-  { icon: Users, label: "Пациенты", href: "/patients" },
+  { icon: Users, label: "Клиенты", href: "/patients" },
   { icon: FileText, label: "Анализы", href: "/labs" },
   { icon: ClipboardList, label: "Протоколы", href: "/protocols" },
   { icon: BookOpen, label: "База знаний", href: "/knowledge" },

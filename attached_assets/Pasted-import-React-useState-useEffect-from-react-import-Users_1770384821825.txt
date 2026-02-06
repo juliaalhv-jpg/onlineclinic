@@ -1,0 +1,742 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Users, Activity, Calendar, FileText, Settings, MessageSquare, 
+  ChevronRight, Plus, Search, Bell, Menu, X, CheckCircle, 
+  AlertCircle, ChevronDown, TrendingUp, Heart, LogOut,
+  ClipboardList, Droplet, Sun, Edit3, Trash2, ArrowUp, ArrowDown, ArrowRight,
+  BookOpen, Clock, Video, File, Filter, MoreHorizontal, Sparkles, Loader2,
+  Database, List, Pill, Target, Layout, Eye, EyeOff, BarChart2,
+  AlertTriangle, CheckSquare, User, Save, XCircle, Upload, Download, Image as ImageIcon,
+  PlayCircle, FileText as FileIcon, Mic, FilePlus
+} from 'lucide-react';
+
+/**
+ * --- 1. MOCK DATA ---
+ */
+
+const generateId = () => Math.random().toString(36).substr(2, 9);
+
+const CURRENT_USER_SPECIALIST = {
+  name: "Александр Иванов",
+  role: "specialist",
+  avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Felix",
+  clinic: "BioHealth Nutrition"
+};
+
+const INITIAL_CLIENT = { 
+  id: 1, 
+  name: "Елена Смирнова", 
+  email: "elena.smirnova@example.com",
+  phone: "+7 (999) 000-00-00",
+  dob: "12.05.1981",
+  age: 42, 
+  gender: "Женский",
+  status: "active", 
+  compliance: 85, 
+  dateAdded: "10.09.2023",
+  specialist: "Александр Иванов",
+  clientRequest: "Постоянная усталость с утра, бессонница, набор веса в области талии, раздражительность.",
+  synopsis: "Признаки истощения надпочечников на фоне хронического стресса. Дефицит витамина D и железа. Нарушение углеводного обмена.",
+  systems: [
+    { id: 's1', name: "Нервная система", priority: 1 },
+    { id: 's2', name: "Эндокринная система", priority: 2 },
+    { id: 's3', name: "Детоксикация (Печень)", priority: 3 }
+  ],
+  goals: [
+    { id: 'g1', name: 'Поддержка надпочечников', status: 'active' },
+    { id: 'g2', name: 'Женское здоровье 40+', status: 'pending' }
+  ]
+};
+
+const EMPTY_CLIENT = {
+  id: 99,
+  name: "Новый Клиент",
+  email: "",
+  phone: "",
+  dob: "",
+  age: 0,
+  status: "new",
+  compliance: 0,
+  dateAdded: new Date().toLocaleDateString(),
+  specialist: CURRENT_USER_SPECIALIST.name,
+  clientRequest: "",
+  synopsis: "",
+  systems: [],
+  goals: []
+};
+
+// --- DATABASES MOCK ---
+const SUPPLEMENTS_DB = [
+  { id: 101, name: "Magnesium Glycinate", brand: "Pure Encapsulations", dose: "200 мг", form: "Капсулы", activeSubstance: "Магний", status: "active", author: "Клиника", lastUpdated: "24.10.2023" },
+  { id: 102, name: "Vitamin D3 + K2", brand: "Thorne", dose: "5000 ME", form: "Капли", activeSubstance: "Витамин D3", status: "active", author: "Клиника", lastUpdated: "20.10.2023" },
+  { id: 103, name: "Omega-3", brand: "Nordic Naturals", dose: "1000 мг", form: "Гелевые капсулы", activeSubstance: "Рыбий жир", status: "active", author: "Александр И.", lastUpdated: "15.10.2023" },
+];
+
+const BIOMARKERS_DB = [
+  { id: 201, name: "Ферритин", category: "Железо", unit: "мкг/л", optimal: "50-100", ref: "10-120" },
+  { id: 202, name: "ТТГ", category: "Щитовидная железа", unit: "мЕд/л", optimal: "1.0-2.0", ref: "0.4-4.0" },
+  { id: 203, name: "Инсулин", category: "Углеводный обмен", unit: "мкЕд/мл", optimal: "3-5", ref: "2.6-24.9" },
+];
+
+const CONDITIONS_DB = [
+  { id: 301, name: "Синдром усталых надпочечников", category: "Эндокринная", symptoms: "Усталость, бессонница" },
+  { id: 302, name: "СИБР", category: "ЖКТ", symptoms: "Вздутие, дискомфорт" },
+];
+
+const PROTOCOLS_TEMPLATES = [
+  { id: 't1', name: 'Базовый Детокс', category: 'Детоксикация', items: 5, duration: '4 недели' },
+  { id: 't2', name: 'Антистресс Про', category: 'Нервная система', items: 3, duration: '2 месяца' },
+  { id: 't3', name: 'Здоровый кишечник (5R)', category: 'ЖКТ', items: 6, duration: '3 месяца' },
+];
+
+const INITIAL_NOTES = [
+  { id: 1, type: 'public', text: "Не забудьте принимать магний за 30 минут до сна.", date: "Сегодня, 10:00", author: "Александр Иванов" },
+  { id: 2, type: 'internal', text: "Подозрение на гипотиреоз. Нужно назначить расширенную панель щитовидной железы.", date: "Вчера, 14:30", author: "Александр Иванов" }
+];
+
+const LAB_RESULTS = [
+  { name: "Глюкоза натощак", value: 5.8, unit: "ммоль/л", status: "yellow", barWidth: 70, trend: "up", range: "3.3 - 5.5" },
+  { name: "Инсулин", value: 12.5, unit: "мкЕд/мл", status: "yellow", barWidth: 80, trend: "up", range: "2.6 - 24.9" },
+  { name: "ТТГ", value: 3.8, unit: "мЕд/л", status: "yellow", barWidth: 85, trend: "up", range: "0.4 - 4.0" },
+  { name: "Ферритин", value: 15, unit: "мкг/л", status: "red", barWidth: 15, trend: "down", range: "10 - 120" },
+];
+
+const KNOWLEDGE_BASE_MOCK = [
+  { id: 1, title: 'Гид по питанию FODMAP', type: 'pdf', category: 'Питание', size: '2.4 MB' },
+  { id: 2, title: 'Техники дыхания для снижения кортизола', type: 'video', category: 'Стресс', duration: '15 мин' },
+  { id: 3, title: 'Анкета: Оценка качества сна', type: 'doc', category: 'Сон', size: '150 KB' },
+];
+
+const CALENDAR_APPOINTMENTS = [
+  { id: 1, time: "10:00", client: "Елена Смирнова", type: "Первичная", status: "confirmed" },
+  { id: 2, time: "14:00", client: "Иван Петров", type: "Контроль", status: "confirmed" },
+];
+
+/**
+ * --- 2. UI COMPONENTS ---
+ */
+
+const Modal = ({ isOpen, onClose, title, children, size = 'md' }) => {
+  if (!isOpen) return null;
+  const maxWidth = size === 'lg' ? 'max-w-4xl' : size === 'md' ? 'max-w-lg' : 'max-w-sm';
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in">
+      <div className={`bg-white rounded-xl shadow-2xl w-full ${maxWidth} mx-4 overflow-hidden animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col`}>
+        <div className="flex justify-between items-center p-4 border-b border-slate-100 shrink-0">
+          <h3 className="text-lg font-bold text-slate-800">{title}</h3>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-600"><X size={20} /></button>
+        </div>
+        <div className="p-6 overflow-y-auto">{children}</div>
+      </div>
+    </div>
+  );
+};
+
+const Toast = ({ message, onClose }) => (
+  <div className="fixed bottom-5 right-5 bg-slate-800 text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 animate-in slide-in-from-bottom-5 z-50">
+    <CheckCircle size={20} className="text-emerald-400" />
+    <span className="text-sm font-medium">{message}</span>
+    <button onClick={onClose} className="ml-2 text-slate-400 hover:text-white"><X size={16} /></button>
+  </div>
+);
+
+const Button = ({ children, variant = 'primary', size = 'md', className = '', onClick, icon: Icon, disabled, loading }) => {
+  const variants = {
+    primary: "bg-teal-600 text-white hover:bg-teal-700 shadow-sm",
+    secondary: "bg-white border border-slate-300 text-slate-700 hover:bg-slate-50",
+    danger: "bg-red-50 text-red-600 hover:bg-red-100",
+    ghost: "text-slate-500 hover:bg-slate-100 hover:text-teal-600",
+    ai: "bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm border border-indigo-500"
+  };
+  const sizes = { sm: "px-3 py-1.5 text-xs", md: "px-4 py-2 text-sm", lg: "px-5 py-3 text-base" };
+  
+  return (
+    <button onClick={onClick} disabled={disabled || loading} className={`flex items-center justify-center gap-2 rounded-lg font-medium transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`}>
+      {loading ? <Loader2 size={size === 'sm' ? 14 : 18} className="animate-spin" /> : Icon && <Icon size={size === 'sm' ? 14 : 18} />}
+      {children}
+    </button>
+  );
+};
+
+const Badge = ({ children, type = 'default' }) => {
+  const styles = {
+    default: "bg-slate-100 text-slate-600",
+    success: "bg-emerald-50 text-emerald-700 border border-emerald-100",
+    warning: "bg-amber-50 text-amber-700 border border-amber-100",
+    danger: "bg-red-50 text-red-700 border border-red-100",
+    info: "bg-blue-50 text-blue-700 border border-blue-100",
+    internal: "bg-amber-50 text-amber-700 border border-amber-100",
+    draft: "bg-slate-100 text-slate-500 dashed border-slate-300",
+    video: "bg-red-50 text-red-700 border-red-100",
+    doc: "bg-blue-50 text-blue-700 border-blue-100",
+    pdf: "bg-amber-50 text-amber-700 border-amber-100"
+  };
+  return <span className={`px-2.5 py-0.5 rounded-md text-xs font-medium ${styles[type]}`}>{children}</span>;
+};
+
+const NavItem = ({ icon: Icon, label, active, onClick }) => (
+  <button onClick={onClick} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${active ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:bg-slate-50'}`}>
+    <Icon size={18} className={active ? 'text-teal-600' : 'text-slate-400'} />
+    {label}
+  </button>
+);
+
+const Card = ({ children, title, action, className = "" }) => (
+  <div className={`bg-white rounded-xl border border-slate-200 shadow-sm ${className}`}>
+    {(title || action) && (
+      <div className="flex justify-between items-center p-4 border-b border-slate-100">
+        {title && <h3 className="font-bold text-slate-800">{title}</h3>}
+        {action}
+      </div>
+    )}
+    <div className="p-4">{children}</div>
+  </div>
+);
+
+/**
+ * --- 3. FEATURE COMPONENTS ---
+ */
+
+const NotesTab = ({ notes, setNotes }) => {
+  const [filter, setFilter] = useState('all');
+  const [isAdding, setIsAdding] = useState(false);
+  const [newNoteText, setNewNoteText] = useState("");
+  const [newNoteType, setNewNoteType] = useState('public');
+
+  const filteredNotes = notes.filter(n => filter === 'all' || n.type === filter);
+
+  const handleAddNote = () => {
+    if (!newNoteText.trim()) return;
+    const note = {
+      id: generateId(),
+      type: newNoteType,
+      text: newNoteText,
+      date: "Только что",
+      author: "Александр Иванов"
+    };
+    setNotes([note, ...notes]);
+    setNewNoteText("");
+    setIsAdding(false);
+  };
+
+  return (
+    <div className="space-y-6 animate-in fade-in">
+      <div className="flex flex-col md:flex-row justify-between items-center gap-4 bg-white p-4 rounded-xl border border-slate-200">
+         <div className="flex bg-slate-100 p-1 rounded-lg">
+            {['all', 'public', 'internal'].map(f => (
+              <button 
+                key={f}
+                onClick={() => setFilter(f)} 
+                className={`px-4 py-1.5 text-sm rounded-md transition-all ${filter === f ? 'bg-white shadow text-slate-800 font-bold' : 'text-slate-500 hover:text-slate-700'}`}
+              >
+                {f === 'all' ? 'Все' : f === 'public' ? 'Примечания' : 'Внутренние'}
+              </button>
+            ))}
+         </div>
+         <div className="flex gap-2">
+            <Button size="sm" variant="secondary" className="text-amber-700 border-amber-200 bg-amber-50" icon={EyeOff} onClick={() => { setIsAdding(true); setNewNoteType('internal'); }}>+ Внутренняя</Button>
+            <Button size="sm" variant="secondary" className="text-blue-700 border-blue-200 bg-blue-50" icon={Eye} onClick={() => { setIsAdding(true); setNewNoteType('public'); }}>+ Примечание</Button>
+         </div>
+      </div>
+
+      {isAdding && (
+        <div className={`p-4 rounded-xl border-2 ${newNoteType === 'public' ? 'border-blue-200 bg-blue-50/20' : 'border-amber-200 bg-amber-50/20'} animate-in slide-in-from-top-2`}>
+           <h4 className={`text-sm font-bold mb-2 ${newNoteType === 'public' ? 'text-blue-700' : 'text-amber-700'}`}>
+             Новая {newNoteType === 'public' ? 'публичная заметка (видит клиент)' : 'внутренняя заметка (только команда)'}
+           </h4>
+           <textarea 
+             className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none bg-white"
+             rows="3"
+             placeholder="Введите текст..."
+             value={newNoteText}
+             onChange={(e) => setNewNoteText(e.target.value)}
+           />
+           <div className="flex justify-end gap-2 mt-3">
+             <Button size="sm" variant="ghost" onClick={() => setIsAdding(false)}>Отмена</Button>
+             <Button size="sm" onClick={handleAddNote}>Сохранить</Button>
+           </div>
+        </div>
+      )}
+
+      <div className="space-y-4">
+        {filteredNotes.length === 0 ? (
+          <div className="text-center py-10 text-slate-400">Нет заметок в этой категории</div>
+        ) : filteredNotes.map(note => (
+          <div key={note.id} className={`p-5 rounded-xl border-l-4 shadow-sm bg-white ${note.type === 'public' ? 'border-l-blue-500 border-y border-r border-slate-100' : 'border-l-amber-400 border-y border-r border-slate-100 bg-amber-50/30'}`}>
+             <div className="flex justify-between items-start mb-2">
+                <div className="flex items-center gap-2">
+                   <div className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-500">
+                      {note.author.charAt(0)}
+                   </div>
+                   <span className="text-xs font-bold text-slate-700">{note.author}</span>
+                   <span className="text-xs text-slate-400">• {note.date}</span>
+                </div>
+                <Badge type={note.type === 'public' ? 'info' : 'internal'}>
+                   {note.type === 'public' ? 'Видит клиент' : 'Внутренняя'}
+                </Badge>
+             </div>
+             <p className="text-sm text-slate-700 leading-relaxed">{note.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const DirectoriesView = ({ showToast }) => {
+  const [activeDir, setActiveDir] = useState('supplements');
+  const [supplements, setSupplements] = useState(SUPPLEMENTS_DB);
+  const [biomarkers, setBiomarkers] = useState(BIOMARKERS_DB);
+  const [conditions, setConditions] = useState(CONDITIONS_DB);
+  const [isEditing, setIsEditing] = useState(false);
+  const [currentId, setCurrentId] = useState(null);
+  const [formData, setFormData] = useState({});
+
+  const openEditor = (item = null) => {
+    setCurrentId(item ? item.id : null);
+    if (activeDir === 'supplements') {
+      setFormData(item || { name: '', brand: '', form: 'Капсулы', dose: '', activeSubstance: '', status: 'active', author: 'Клиника' });
+    } else if (activeDir === 'biomarkers') {
+      setFormData(item || { name: '', category: 'Общее', unit: '', optimal: '', ref: '' });
+    } else if (activeDir === 'conditions') {
+      setFormData(item || { name: '', category: '', symptoms: '' });
+    } else {
+      setFormData(item || { name: '' });
+    }
+    setIsEditing(true);
+  };
+
+  const handleSave = () => {
+    const newItem = { ...formData, id: currentId || generateId(), lastUpdated: 'Только что' };
+    if (activeDir === 'supplements') {
+      if (currentId) setSupplements(supplements.map(i => i.id === currentId ? newItem : i));
+      else setSupplements([...supplements, newItem]);
+    } else if (activeDir === 'biomarkers') {
+      if (currentId) setBiomarkers(biomarkers.map(i => i.id === currentId ? newItem : i));
+      else setBiomarkers([...biomarkers, newItem]);
+    } else if (activeDir === 'conditions') {
+      if (currentId) setConditions(conditions.map(i => i.id === currentId ? newItem : i));
+      else setConditions([...conditions, newItem]);
+    }
+    showToast("Запись сохранена");
+    setIsEditing(false);
+  };
+
+  const handleDelete = (id) => {
+    if (activeDir === 'supplements') setSupplements(supplements.filter(s => s.id !== id));
+    if (activeDir === 'biomarkers') setBiomarkers(biomarkers.filter(s => s.id !== id));
+    if (activeDir === 'conditions') setConditions(conditions.filter(s => s.id !== id));
+    showToast("Запись удалена");
+  };
+
+  const renderForm = () => {
+    if (activeDir === 'supplements') {
+      return (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+           <div className="space-y-4">
+              <div className="w-full aspect-video bg-slate-100 rounded-lg flex flex-col items-center justify-center text-slate-400 border-2 border-dashed border-slate-300 hover:bg-slate-50 cursor-pointer transition-colors">
+                 <ImageIcon size={32} /> <span className="text-xs mt-2">Загрузить фото</span>
+              </div>
+              <div><label className="block text-sm font-medium mb-1">Название *</label><input className="w-full p-2 border rounded-lg" value={formData.name || ''} onChange={e => setFormData({...formData, name: e.target.value})} /></div>
+              <div><label className="block text-sm font-medium mb-1">Активное вещество</label><input className="w-full p-2 border rounded-lg" value={formData.activeSubstance || ''} onChange={e => setFormData({...formData, activeSubstance: e.target.value})} /></div>
+           </div>
+           <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                 <div><label className="block text-sm font-medium mb-1">Бренд</label><input className="w-full p-2 border rounded-lg" value={formData.brand || ''} onChange={e => setFormData({...formData, brand: e.target.value})} /></div>
+                 <div><label className="block text-sm font-medium mb-1">Форма</label><select className="w-full p-2 border rounded-lg" value={formData.form || 'Капсулы'} onChange={e => setFormData({...formData, form: e.target.value})}><option>Капсулы</option><option>Таблетки</option><option>Жидкость</option><option>Порошок</option></select></div>
+              </div>
+              <div><label className="block text-sm font-medium mb-1">Дозировка</label><input className="w-full p-2 border rounded-lg" value={formData.dose || ''} onChange={e => setFormData({...formData, dose: e.target.value})} /></div>
+           </div>
+        </div>
+      );
+    } 
+    else if (activeDir === 'biomarkers') {
+      return (
+        <div className="space-y-4">
+           <div><label className="block text-sm font-medium mb-1">Название биомаркера *</label><input className="w-full p-2 border rounded-lg" value={formData.name || ''} onChange={e => setFormData({...formData, name: e.target.value})} /></div>
+           <div className="grid grid-cols-2 gap-4">
+              <div><label className="block text-sm font-medium mb-1">Категория</label><input className="w-full p-2 border rounded-lg" value={formData.category || ''} onChange={e => setFormData({...formData, category: e.target.value})} /></div>
+              <div><label className="block text-sm font-medium mb-1">Единицы измерения</label><input className="w-full p-2 border rounded-lg" value={formData.unit || ''} onChange={e => setFormData({...formData, unit: e.target.value})} /></div>
+           </div>
+           <div className="grid grid-cols-2 gap-4">
+              <div><label className="block text-sm font-medium mb-1 text-teal-600">Оптимум (ФМ)</label><input className="w-full p-2 border border-teal-200 rounded-lg bg-teal-50" value={formData.optimal || ''} onChange={e => setFormData({...formData, optimal: e.target.value})} /></div>
+              <div><label className="block text-sm font-medium mb-1 text-slate-500">Лаб. Референс</label><input className="w-full p-2 border rounded-lg bg-slate-50" value={formData.ref || ''} onChange={e => setFormData({...formData, ref: e.target.value})} /></div>
+           </div>
+        </div>
+      );
+    }
+    else if (activeDir === 'conditions') {
+      return (
+        <div className="space-y-4">
+           <div><label className="block text-sm font-medium mb-1">Название состояния *</label><input className="w-full p-2 border rounded-lg" value={formData.name || ''} onChange={e => setFormData({...formData, name: e.target.value})} /></div>
+           <div><label className="block text-sm font-medium mb-1">Категория системы</label><input className="w-full p-2 border rounded-lg" value={formData.category || ''} onChange={e => setFormData({...formData, category: e.target.value})} /></div>
+           <div><label className="block text-sm font-medium mb-1">Основные симптомы</label><textarea className="w-full p-2 border rounded-lg" rows={3} value={formData.symptoms || ''} onChange={e => setFormData({...formData, symptoms: e.target.value})} /></div>
+        </div>
+      );
+    }
+    return <div className="text-center p-4">Форма для этого справочника в разработке</div>;
+  };
+
+  const renderTable = () => {
+    let data = [];
+    if (activeDir === 'supplements') data = supplements;
+    else if (activeDir === 'biomarkers') data = biomarkers;
+    else if (activeDir === 'conditions') data = conditions;
+
+    return (
+      <table className="w-full text-left text-sm">
+         <thead className="bg-slate-50 text-slate-500 font-medium sticky top-0 z-10 border-b border-slate-200">
+            <tr>
+               <th className="px-4 py-3 w-10"><input type="checkbox" /></th>
+               <th className="px-4 py-3">Название</th>
+               {activeDir === 'supplements' && <><th className="px-4 py-3">Бренд</th><th className="px-4 py-3">Форма</th></>}
+               {activeDir === 'biomarkers' && <><th className="px-4 py-3">Категория</th><th className="px-4 py-3">Оптимум</th></>}
+               {activeDir === 'conditions' && <><th className="px-4 py-3">Категория</th><th className="px-4 py-3">Симптомы</th></>}
+               <th className="px-4 py-3 text-right">Действия</th>
+            </tr>
+         </thead>
+         <tbody className="divide-y divide-slate-100">
+            {data.map(item => (
+               <tr key={item.id} className="hover:bg-slate-50 group transition-colors">
+                  <td className="px-4 py-3"><input type="checkbox" /></td>
+                  <td className="px-4 py-3 font-medium text-slate-800 cursor-pointer hover:text-teal-600" onClick={() => openEditor(item)}>
+                     {item.name}
+                     {activeDir === 'supplements' && <div className="text-xs text-slate-400 font-normal">{item.activeSubstance}</div>}
+                  </td>
+                  {activeDir === 'supplements' && <><td className="px-4 py-3 text-slate-600">{item.brand}</td><td className="px-4 py-3 text-slate-600">{item.form} • {item.dose}</td></>}
+                  {activeDir === 'biomarkers' && <><td className="px-4 py-3 text-slate-600">{item.category}</td><td className="px-4 py-3 text-teal-600 font-medium">{item.optimal} {item.unit}</td></>}
+                  {activeDir === 'conditions' && <><td className="px-4 py-3 text-slate-600">{item.category}</td><td className="px-4 py-3 text-slate-500 truncate max-w-xs">{item.symptoms}</td></>}
+                  <td className="px-4 py-3 text-right">
+                     <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button onClick={() => openEditor(item)} className="p-1.5 hover:bg-slate-200 rounded text-slate-500"><Edit3 size={14}/></button>
+                        <button onClick={() => handleDelete(item.id)} className="p-1.5 hover:bg-red-100 rounded text-red-500"><Trash2 size={14}/></button>
+                     </div>
+                  </td>
+               </tr>
+            ))}
+         </tbody>
+      </table>
+    );
+  };
+
+  if (isEditing) {
+    return (
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm animate-in zoom-in-95">
+        <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100">
+          <h3 className="font-bold text-lg text-slate-800">{currentId ? 'Редактирование' : 'Новая запись'}</h3>
+          <Button variant="ghost" icon={X} onClick={() => setIsEditing(false)}>Закрыть</Button>
+        </div>
+        <div className="p-6">
+           {renderForm()}
+           <div className="flex justify-end gap-3 mt-6 border-t pt-4">
+              <Button variant="secondary" onClick={() => setIsEditing(false)}>Отмена</Button>
+              <Button onClick={handleSave}>Сохранить</Button>
+           </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col lg:flex-row gap-6 animate-in fade-in h-[calc(100vh-140px)]">
+       <div className="w-full lg:w-64 flex flex-col gap-1 bg-white p-2 rounded-xl border border-slate-200 h-fit">
+          <p className="px-3 py-2 text-xs font-bold text-slate-400 uppercase">Базы данных</p>
+          {[
+            {id: 'supplements', label: 'БАД (Нутрицевтики)', icon: Pill},
+            {id: 'biomarkers', label: 'Биомаркеры', icon: Droplet},
+            {id: 'tests', label: 'Клинические тесты', icon: FileText},
+            {id: 'conditions', label: 'Клинические состояния', icon: Activity},
+            {id: 'protocols', label: 'Шаблоны протоколов', icon: Layout},
+            {id: 'surveys', label: 'Шаблоны анкет', icon: ClipboardList},
+          ].map(item => (
+            <button 
+              key={item.id}
+              onClick={() => setActiveDir(item.id)}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${activeDir === item.id ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:bg-slate-50'}`}
+            >
+              <item.icon size={16} />
+              {item.label}
+            </button>
+          ))}
+       </div>
+
+       <div className="flex-1 bg-white rounded-xl border border-slate-200 flex flex-col overflow-hidden">
+          <div className="p-4 border-b border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4 bg-slate-50/50">
+             <div className="relative w-full md:w-64">
+                <Search className="absolute left-3 top-2.5 text-slate-400" size={16} />
+                <input placeholder="Поиск..." className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg outline-none focus:border-teal-500 bg-white" />
+             </div>
+             <div className="flex gap-2 w-full md:w-auto">
+                <Button variant="secondary" size="sm" icon={Upload} onClick={() => showToast('Импорт Excel')}>Импорт</Button>
+                <Button variant="secondary" size="sm" icon={Download} onClick={() => showToast('Экспорт Excel')}>Экспорт</Button>
+                <Button icon={Plus} size="sm" onClick={() => openEditor()}>Добавить</Button>
+             </div>
+          </div>
+
+          <div className="flex-1 overflow-auto">
+             {renderTable()}
+          </div>
+       </div>
+    </div>
+  );
+};
+
+const CalendarView = ({ onAdd, showToast }) => {
+  return (
+    <div className="space-y-6 animate-in fade-in">
+      <div className="flex justify-between items-center">
+        <div><h1 className="text-2xl font-bold text-slate-800">Календарь</h1><p className="text-slate-500">Расписание консультаций</p></div>
+        <div className="flex gap-2">
+           <Button variant="secondary" icon={ChevronRight} className="rotate-180">Пред</Button>
+           <span className="flex items-center font-bold px-2">24 - 30 Октября</span>
+           <Button variant="secondary" icon={ChevronRight}>След</Button>
+           <Button icon={Plus} onClick={() => onAdd('consultation')}>Запись</Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+         <div className="lg:col-span-3 bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <div className="grid grid-cols-8 border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-500">
+               <div className="p-3 text-center border-r">ВРЕМЯ</div>
+               {['ПН 24', 'ВТ 25', 'СР 26', 'ЧТ 27', 'ПТ 28', 'СБ 29', 'ВС 30'].map((d, i) => (
+                  <div key={d} className={`p-3 text-center border-r ${i===3 ? 'bg-teal-50 text-teal-700' : ''}`}>{d}</div>
+               ))}
+            </div>
+            <div className="max-h-[600px] overflow-y-auto">
+               {['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'].map(time => (
+                  <div key={time} className="grid grid-cols-8 border-b border-slate-100 min-h-[60px]">
+                     <div className="p-3 text-xs text-slate-400 border-r text-center">{time}</div>
+                     {[0,1,2,3,4,5,6].map(day => {
+                        const appt = CALENDAR_APPOINTMENTS.find(a => a.time === time && ((day === 3 && a.id === 1) || (day === 1 && a.id === 2)));
+                        return (
+                           <div key={day} className={`border-r p-1 relative ${day===3 && time==='10:00' ? 'bg-teal-50/30' : ''}`}>
+                              {appt && (
+                                 <div className="absolute inset-1 bg-teal-100 border-l-4 border-teal-500 rounded p-1 text-[10px] cursor-pointer hover:bg-teal-200 transition-colors shadow-sm" onClick={() => showToast(`Запись: ${appt.client}`)}>
+                                    <div className="font-bold text-teal-800">{appt.client}</div>
+                                    <div className="text-teal-600">{appt.type}</div>
+                                 </div>
+                              )}
+                           </div>
+                        );
+                     })}
+                  </div>
+               ))}
+            </div>
+         </div>
+         <div className="space-y-4">
+            <Card title="Ближайшие">
+               <div className="space-y-3">
+                  <div className="flex gap-3 items-start border-b border-slate-100 pb-3">
+                     <div className="p-2 bg-teal-100 text-teal-600 rounded-lg"><Video size={18}/></div>
+                     <div><p className="font-bold text-sm">Елена Смирнова</p><p className="text-xs text-slate-500">Сегодня, 10:00</p><button className="text-xs text-blue-600 font-bold mt-1">Подключиться</button></div>
+                  </div>
+               </div>
+            </Card>
+         </div>
+      </div>
+    </div>
+  );
+};
+
+const KnowledgeBaseView = ({ showToast }) => {
+  const [modalOpen, setModalOpen] = useState(false);
+  const [contentType, setContentType] = useState('video');
+
+  return (
+    <div className="space-y-6 animate-in fade-in">
+      <div className="flex justify-between items-center">
+        <div><h1 className="text-2xl font-bold text-slate-800">База Знаний</h1><p className="text-slate-500">Материалы для обучения клиентов</p></div>
+        <Button icon={Plus} onClick={() => setModalOpen(true)}>Добавить урок</Button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+         {KNOWLEDGE_BASE_MOCK.map(item => (
+            <Card key={item.id} className="hover:border-teal-400 transition-colors cursor-pointer group">
+               <div className="flex justify-between items-start mb-3">
+                  <div className={`p-2 rounded-lg ${item.type==='video' ? 'bg-red-50 text-red-600' : item.type==='pdf' ? 'bg-amber-50 text-amber-600' : 'bg-blue-50 text-blue-600'}`}>
+                     {item.type==='video' ? <PlayCircle size={24}/> : <FileIcon size={24}/>}
+                  </div>
+                  <Badge type={item.type}>{item.category}</Badge>
+               </div>
+               <h3 className="font-bold text-slate-800 mb-1 line-clamp-2">{item.title}</h3>
+               <p className="text-xs text-slate-400 mb-4">{item.type==='video' ? item.duration : item.size}</p>
+               <div className="flex gap-2 opacity-60 group-hover:opacity-100 transition-opacity">
+                  <Button size="sm" className="flex-1">Назначить</Button>
+               </div>
+            </Card>
+         ))}
+      </div>
+
+      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Добавить новый урок">
+         <div className="space-y-4">
+            <div><label className="block text-sm font-medium mb-1">Название урока *</label><input className="w-full p-2 border rounded-lg" placeholder="Например: Введение в протокол" /></div>
+            <div>
+               <label className="block text-sm font-medium mb-2">Тип контента</label>
+               <div className="flex gap-2">
+                  <button onClick={() => setContentType('video')} className={`flex items-center gap-2 px-3 py-2 rounded border text-sm ${contentType==='video'?'bg-red-50 border-red-500 text-red-700':'border-slate-200'}`}><PlayCircle size={16}/> Видео</button>
+                  <button onClick={() => setContentType('audio')} className={`flex items-center gap-2 px-3 py-2 rounded border text-sm ${contentType==='audio'?'bg-purple-50 border-purple-500 text-purple-700':'border-slate-200'}`}><Mic size={16}/> Аудио</button>
+                  <button onClick={() => setContentType('text')} className={`flex items-center gap-2 px-3 py-2 rounded border text-sm ${contentType==='text'?'bg-blue-50 border-blue-500 text-blue-700':'border-slate-200'}`}><FileIcon size={16}/> Текст</button>
+                  <button onClick={() => setContentType('file')} className={`flex items-center gap-2 px-3 py-2 rounded border text-sm ${contentType==='file'?'bg-amber-50 border-amber-500 text-amber-700':'border-slate-200'}`}><FilePlus size={16}/> Файл</button>
+               </div>
+            </div>
+            {contentType === 'video' && (<div><label className="block text-sm font-medium mb-1">Ссылка на видео</label><input className="w-full p-2 border rounded-lg" placeholder="https://..." /></div>)}
+            {contentType === 'file' && (<div className="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center text-slate-500"><Upload className="mx-auto mb-2 opacity-50" /><p className="text-sm">Загрузить PDF/Word</p></div>)}
+            <div className="flex justify-end gap-2 pt-4">
+               <Button variant="secondary" onClick={() => setModalOpen(false)}>Отмена</Button>
+               <Button onClick={() => { showToast("Урок успешно добавлен"); setModalOpen(false); }}>Сохранить</Button>
+            </div>
+         </div>
+      </Modal>
+    </div>
+  );
+};
+
+const ProtocolsView = ({ onNavigate, showToast }) => {
+  const [dropdownOpen, setDropdownOpen] = useState(null); 
+
+  return (
+    <div className="space-y-6 animate-in fade-in">
+       <div className="flex justify-between items-center">
+          <div><h1 className="text-2xl font-bold text-slate-800">Протоколы</h1><p className="text-slate-500">Шаблоны и назначения</p></div>
+          <Button icon={Plus} onClick={() => onNavigate('create_protocol')}>Создать новый</Button>
+       </div>
+
+       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          <div className="lg:col-span-3 space-y-6">
+             <Card title="Шаблоны по состояниям">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                   {PROTOCOLS_TEMPLATES.map(t => (
+                      <div key={t.id} className="p-4 border border-slate-200 rounded-xl hover:border-teal-400 hover:shadow-md transition-all group relative">
+                         <div className="flex justify-between items-start mb-2">
+                            <span className="text-xs font-bold uppercase text-teal-600 bg-teal-50 px-2 py-1 rounded">{t.category}</span>
+                            <div className="relative">
+                               <button onClick={() => setDropdownOpen(dropdownOpen === t.id ? null : t.id)} className="p-1 hover:bg-slate-100 rounded text-slate-400"><MoreHorizontal size={16}/></button>
+                               {dropdownOpen === t.id && (
+                                  <div className="absolute right-0 top-6 bg-white shadow-lg border rounded-lg p-1 w-32 z-10 animate-in fade-in">
+                                     <button className="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 rounded" onClick={() => showToast(`Дублировать ${t.name}`)}>Дублировать</button>
+                                     <button className="w-full text-left px-3 py-2 text-xs hover:bg-red-50 text-red-600 rounded" onClick={() => showToast(`Удалить ${t.name}`)}>Удалить</button>
+                                  </div>
+                               )}
+                            </div>
+                         </div>
+                         <h4 className="font-bold text-slate-800 text-lg mb-1">{t.name}</h4>
+                         <p className="text-sm text-slate-500">{t.duration} • {t.items} препаратов</p>
+                         <div className="mt-4 pt-3 border-t border-slate-100 flex gap-2">
+                            <Button size="sm" className="flex-1" onClick={() => showToast(`Протокол "${t.name}" добавлен клиенту`)}>Использовать</Button>
+                            <Button size="sm" variant="secondary" className="flex-1" onClick={() => showToast(`Редактирование: ${t.name}`)}>Редактировать</Button>
+                         </div>
+                      </div>
+                   ))}
+                </div>
+             </Card>
+          </div>
+          <div className="space-y-4">
+             <Card title="Категории">
+                <div className="space-y-1">
+                   {['Все', 'ЖКТ', 'Детокс', 'Гормоны', 'Иммунитет', 'Нервная система'].map(c => (
+                      <button key={c} className="w-full text-left px-3 py-2 rounded hover:bg-slate-50 text-sm text-slate-600">{c}</button>
+                   ))}
+                </div>
+             </Card>
+          </div>
+       </div>
+    </div>
+  );
+};
+
+const SynopsisTab = ({ client, setClient }) => (
+  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-in slide-in-from-bottom-2">
+    <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><h3 className="font-bold mb-2">А. Запрос</h3><p className="text-sm italic bg-slate-50 p-3 rounded">{client.clientRequest}</p></div>
+    <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><h3 className="font-bold mb-2">Б. Системы</h3>{client.systems.map(s => <div key={s.id} className="text-sm mb-1">{s.priority}. {s.name}</div>)}</div>
+    <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><h3 className="font-bold mb-2">В. Цели</h3>{client.goals.map(g => <div key={g.id} className="text-sm mb-1">• {g.name}</div>)}</div>
+  </div>
+);
+
+const AnalysesTab = () => (
+  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-in fade-in">
+    <div className="lg:col-span-2 space-y-4">
+       <div className="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-center"><h3 className="font-bold text-slate-800">Результаты</h3><Button size="sm" icon={Plus}>Добавить</Button></div>
+       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-slate-400 text-xs uppercase"><tr><th className="px-5 py-3">Биомаркер</th><th className="px-5 py-3">Значение</th><th className="px-5 py-3">Визуализация</th></tr></thead><tbody>{LAB_RESULTS.map((item, idx) => (<tr key={idx} className="border-t border-slate-100 hover:bg-slate-50"><td className="px-5 py-3 font-medium text-slate-700">{item.name}</td><td className="px-5 py-3 font-mono">{item.value} <span className="text-xs text-slate-400">{item.unit}</span></td><td className="px-5 py-3"><div className="relative w-full h-6 bg-slate-100 rounded-md overflow-hidden"><div className={`h-full ${item.status === 'green' ? 'bg-emerald-500' : item.status === 'yellow' ? 'bg-amber-400' : 'bg-red-500'} rounded-r-md`} style={{ width: `${item.barWidth}%` }}></div></div></td></tr>))}</tbody></table></div>
+    </div>
+    <div className="space-y-4"><div className="bg-white p-5 rounded-xl border border-slate-200"><h3 className="font-bold mb-4">Системы</h3>{[{n:'Нервная', v:85, c:'bg-red-500'}, {n:'Эндокринная', v:70, c:'bg-amber-500'}].map((s,i) => (<div key={i} className="mb-3"><div className="flex justify-between text-xs mb-1"><span className="font-bold">{s.n}</span><span>{s.v}%</span></div><div className="w-full h-2 bg-slate-100 rounded-full"><div className={`h-full ${s.c} rounded-full`} style={{width: `${s.v}%`}}></div></div></div>))}</div></div>
+  </div>
+);
+
+/**
+ * --- 4. MAIN APP SHELL ---
+ */
+
+export default function InteractiveClinicV6_1() {
+  const [view, setView] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState('profile');
+  const [isDemo, setIsDemo] = useState(true);
+  const [client, setClient] = useState(INITIAL_CLIENT);
+  const [notes, setNotes] = useState(INITIAL_NOTES);
+  const [toast, setToast] = useState(null);
+  const [modalType, setModalType] = useState(null);
+
+  useEffect(() => {
+    if (isDemo) {
+      setClient(INITIAL_CLIENT);
+      setNotes(INITIAL_NOTES);
+    } else {
+      setClient(EMPTY_CLIENT);
+      setNotes([]);
+    }
+  }, [isDemo]);
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const openModal = (type) => setModalType(type);
+  const closeModal = () => setModalType(null);
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 flex">
+      {toast && <Toast message={toast} onClose={() => setToast(null)} />}
+
+      <Modal isOpen={modalType === 'create_protocol'} onClose={closeModal} title="Создать протокол">
+         <div className="space-y-4"><p className="text-slate-600">Выберите способ создания:</p><div className="grid gap-2"><Button variant="secondary" onClick={() => {setView('protocols'); closeModal();}}>Из шаблона</Button><Button variant="secondary" onClick={() => {showToast("Создан из синопсиса"); closeModal();}}>Из синопсиса</Button></div></div>
+      </Modal>
+
+      <aside className="hidden md:flex w-64 bg-white border-r border-slate-200 flex-col fixed inset-y-0 z-20">
+        <div className="p-6 border-b border-slate-100 flex items-center gap-2">
+           <Heart className="text-teal-600 fill-teal-600" size={24} />
+           <span className="font-bold text-lg text-slate-800">BioHealth<span className="text-teal-600">.Pro</span></span>
+        </div>
+        <nav className="flex-1 p-4 space-y-1">
+          <NavItem icon={TrendingUp} label="Рабочий стол" active={view === 'dashboard'} onClick={() => setView('dashboard')} />
+          <NavItem icon={Users} label="Клиенты" active={view === 'profile'} onClick={() => setView('profile')} />
+          <NavItem icon={FileText} label="Протоколы" active={view === 'protocols'} onClick={() => setView('protocols')} />
+          <NavItem icon={BookOpen} label="База Знаний" active={view === 'knowledge'} onClick={() => setView('knowledge')} />
+          <NavItem icon={Calendar} label="Календарь" active={view === 'calendar'} onClick={() => setView('calendar')} />
+          <div className="pt-4 mt-4 border-t border-slate-100">
+             <NavItem icon={Database} label="Справочники" active={view === 'directories'} onClick={() => setView('directories')} />
+          </div>
+        </nav>
+        <div className="px-4 pb-2"><div className="bg-slate-100 p-2 rounded-lg flex items-center justify-between"><span className="text-xs font-bold text-slate-500">Демо данные</span><button onClick={() => setIsDemo(!isDemo)} className={`w-10 h-5 rounded-full relative transition-colors ${isDemo ? 'bg-teal-500' : 'bg-slate-300'}`}><div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${isDemo ? 'left-6' : 'left-1'}`}></div></button></div></div>
+        <div className="p-4 border-t border-slate-100"><div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl"><img src={CURRENT_USER_SPECIALIST.avatar} className="w-10 h-10 rounded-full" /><div className="overflow-hidden"><p className="text-sm font-bold truncate">Александр И.</p><p className="text-xs text-slate-500">Специалист</p></div><button className="ml-auto text-slate-400 hover:text-teal-600"><LogOut size={16} /></button></div></div>
+      </aside>
+
+      <main className="flex-1 md:ml-64 p-6 overflow-y-auto h-screen">
+        {view === 'directories' && <DirectoriesView showToast={showToast} />}
+        {view === 'calendar' && <CalendarView onAdd={openModal} showToast={showToast} />}
+        {view === 'knowledge' && <KnowledgeBaseView showToast={showToast} />}
+        {view === 'protocols' && <ProtocolsView onNavigate={openModal} showToast={showToast} />}
+        {view === 'profile' && (
+           <div className="space-y-6 animate-in fade-in">
+              <div className="flex items-center justify-between"><div className="flex items-center gap-4"><Button variant="secondary" size="sm" icon={ChevronRight} className="rotate-180" onClick={() => setView('dashboard')} /><div><h1 className="text-2xl font-bold text-slate-800">{client.name}</h1><div className="text-sm text-slate-500">{client.age} года • {client.status === 'active' ? 'Активен' : 'Новый'}</div></div></div><Button icon={Plus} onClick={() => openModal('create_protocol')}>Быстрое действие</Button></div>
+              <div className="flex gap-6 border-b border-slate-200 overflow-x-auto pb-1">{[{id:'synopsis', label:'1. Синопсис'}, {id:'profile', label:'2. Профиль'}, {id:'notes', label:'4. Примечания', count: notes.length}, {id:'analyses', label:'5. Анализы', badge:'New'}, {id:'protocols', label:'6. Протоколы'}, {id:'timeline', label:'7. Таймлайн'}].map(tab => (<button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`pb-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors flex items-center gap-2 ${activeTab === tab.id ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>{tab.label} {tab.count!==undefined && <span className="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded-full">{tab.count}</span>} {tab.badge && <span className="bg-red-100 text-red-600 text-[10px] px-1.5 py-0.5 rounded-full">{tab.badge}</span>}</button>))}</div>
+              {activeTab === 'synopsis' && <SynopsisTab client={client} setClient={setClient} />}
+              {activeTab === 'notes' && <NotesTab notes={notes} setNotes={setNotes} />}
+              {activeTab === 'analyses' && <AnalysesTab />}
+              {activeTab === 'profile' && (<div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-in fade-in"><div className="lg:col-span-1 bg-white p-6 rounded-xl border border-slate-200 h-fit shadow-sm"><div className="flex flex-col items-center mb-6"><img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${client.name}`} className="w-24 h-24 rounded-full bg-slate-100 mb-4" /><h2 className="text-xl font-bold">{client.name}</h2><p className="text-slate-500">Клиент</p></div><Button variant="secondary" className="w-full mt-6" icon={Edit3} onClick={() => showToast('Редактирование профиля')}>Редактировать</Button></div><div className="lg:col-span-2 space-y-6"><div className="grid grid-cols-2 md:grid-cols-5 gap-3"><button onClick={() => showToast('Анализ')} className="p-4 bg-white border border-slate-200 rounded-xl hover:shadow-md hover:border-blue-300 transition-all flex flex-col items-center gap-3 group"><div className="bg-blue-50 text-blue-600 p-3 rounded-lg"><Droplet size={24}/></div><span className="text-[10px] font-bold uppercase">Добавить анализ</span></button><button onClick={() => showToast('Протокол')} className="p-4 bg-white border border-slate-200 rounded-xl hover:shadow-md hover:border-teal-300 transition-all flex flex-col items-center gap-3 group"><div className="bg-teal-50 text-teal-600 p-3 rounded-lg"><ClipboardList size={24}/></div><span className="text-[10px] font-bold uppercase">Протокол</span></button><button onClick={() => showToast('Консультация')} className="p-4 bg-white border border-slate-200 rounded-xl hover:shadow-md hover:border-purple-300 transition-all flex flex-col items-center gap-3 group"><div className="bg-purple-50 text-purple-600 p-3 rounded-lg"><Calendar size={24}/></div><span className="text-[10px] font-bold uppercase">Консультация</span></button></div></div></div>)}
+           </div>
+        )}
+        {view === 'dashboard' && (<div className="p-10 text-center"><h2 className="text-2xl font-bold text-slate-300">Рабочий стол</h2><p className="text-slate-400 mb-4">{isDemo ? 'Демонстрационный режим' : 'Рабочий режим'}</p><Button className="mt-4" onClick={() => setView('profile')}>Перейти к клиенту</Button></div>)}
+      </main>
+    </div>
+  );
+}

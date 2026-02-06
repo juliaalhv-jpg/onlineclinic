@@ -11,7 +11,7 @@ export interface User {
   specialization?: string; // For specialists
 }
 
-export interface Patient {
+export interface Client {
   id: string;
   fullName: string;
   email: string;
@@ -26,7 +26,7 @@ export interface Patient {
 
 export interface Protocol {
   id: string;
-  patientId: string;
+  clientId: string;
   title: string;
   status: "draft" | "active" | "archived";
   createdAt: string;
@@ -46,7 +46,7 @@ export interface ProtocolItem {
 
 export interface LabResult {
   id: string;
-  patientId: string;
+  clientId: string;
   date: string;
   name: string; // e.g., "General Blood Test"
   status: "processed" | "pending";
@@ -63,8 +63,8 @@ export const CURRENT_SPECIALIST: User = {
   avatar: "https://i.pravatar.cc/150?u=spec-1"
 };
 
-// Mock Patients
-export const MOCK_PATIENTS: Patient[] = [
+// Mock Clients
+export const MOCK_CLIENTS: Client[] = [
   {
     id: "pat-1",
     fullName: "Алексей Иванов",
@@ -107,14 +107,14 @@ export const MOCK_PATIENTS: Patient[] = [
 export const MOCK_PROTOCOLS: Protocol[] = [
   {
     id: "prot-1",
-    patientId: "pat-1",
+    clientId: "pat-1",
     title: "Базовый протокол коррекции ИР",
     status: "active",
     createdAt: "2024-02-01",
     updatedAt: "2024-02-01",
     items: [
       { id: "i-1", type: "supplement", name: "Берберин", dosage: "500 мг", frequency: "2 раза в день", duration: "2 месяца" },
-      { id: "i-2", type: "supplement", name: "Витамин D3", dosage: "5000 МЕ", frequency: "Утром", duration: "3 месяца" },
+      { id: "i-2", type: "supplement", name: "Витамин D3 + K2", dosage: "5000 МЕ", frequency: "Утром", duration: "3 месяца" },
       { id: "i-3", type: "diet", name: "LCHF", notes: "Исключить сахар, мучное, сладкие фрукты" },
       { id: "i-4", type: "lifestyle", name: "Сон", notes: "Отбой до 23:00" }
     ]
@@ -123,7 +123,7 @@ export const MOCK_PROTOCOLS: Protocol[] = [
 
 // Stats
 export const DASHBOARD_STATS = {
-  activePatients: 24,
+  activeClients: 24,
   newConsultations: 3,
   pendingAnalyses: 5,
   lowCompliance: 2

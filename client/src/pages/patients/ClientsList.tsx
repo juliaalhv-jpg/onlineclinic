@@ -29,12 +29,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { MOCK_PATIENTS } from "@/lib/mockData";
+import { MOCK_CLIENTS } from "@/lib/mockData";
 
-export default function PatientsList() {
+export default function ClientsList() {
   const [searchTerm, setSearchTerm] = useState("");
 
-  const filteredPatients = MOCK_PATIENTS.filter(p => 
+  const filteredClients = MOCK_CLIENTS.filter(p => 
     p.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -44,12 +44,12 @@ export default function PatientsList() {
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">Пациенты</h1>
-            <p className="text-muted-foreground mt-1">Управление базой пациентов и мониторинг их статуса.</p>
+            <h1 className="text-3xl font-bold tracking-tight text-foreground">Клиенты</h1>
+            <p className="text-muted-foreground mt-1">Управление базой клиентов и мониторинг их статуса.</p>
           </div>
           <Button className="shadow-lg shadow-primary/20">
             <Plus className="mr-2 h-4 w-4" />
-            Добавить пациента
+            Добавить клиента
           </Button>
         </div>
 
@@ -80,7 +80,7 @@ export default function PatientsList() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[300px]">Пациент</TableHead>
+                  <TableHead className="w-[300px]">Клиент</TableHead>
                   <TableHead>Статус</TableHead>
                   <TableHead>Диагноз</TableHead>
                   <TableHead>Комплаенс</TableHead>
@@ -89,31 +89,31 @@ export default function PatientsList() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredPatients.map((patient) => (
-                  <TableRow key={patient.id} className="group cursor-pointer hover:bg-muted/30">
+                {filteredClients.map((client) => (
+                  <TableRow key={client.id} className="group cursor-pointer hover:bg-muted/30">
                     <TableCell className="font-medium">
-                      <Link href={`/patients/${patient.id}`}>
+                      <Link href={`/patients/${client.id}`}>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
-                            <AvatarImage src={patient.avatar} />
-                            <AvatarFallback>{patient.fullName[0]}</AvatarFallback>
+                            <AvatarImage src={client.avatar} />
+                            <AvatarFallback>{client.fullName[0]}</AvatarFallback>
                           </Avatar>
                           <div>
-                            <p className="font-semibold text-foreground">{patient.fullName}</p>
-                            <p className="text-xs text-muted-foreground">{patient.email}</p>
+                            <p className="font-semibold text-foreground">{client.fullName}</p>
+                            <p className="text-xs text-muted-foreground">{client.email}</p>
                           </div>
                         </div>
                       </Link>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={patient.status === 'new' ? 'default' : 'secondary'}>
-                        {patient.status === 'new' ? 'Новый' : 
-                         patient.status === 'active' ? 'Активен' : 'Архив'}
+                      <Badge variant={client.status === 'new' ? 'default' : 'secondary'}>
+                        {client.status === 'new' ? 'Новый' : 
+                         client.status === 'active' ? 'Активен' : 'Архив'}
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        {patient.diagnosis.map((d, i) => (
+                        {client.diagnosis.map((d, i) => (
                           <span key={i} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700">
                             {d}
                           </span>
@@ -125,17 +125,17 @@ export default function PatientsList() {
                         <div className="h-2 w-16 bg-muted rounded-full overflow-hidden">
                           <div 
                             className={`h-full ${
-                              patient.compliance > 80 ? "bg-emerald-500" : 
-                              patient.compliance < 50 ? "bg-destructive" : "bg-amber-500"
+                              client.compliance > 80 ? "bg-emerald-500" : 
+                              client.compliance < 50 ? "bg-destructive" : "bg-amber-500"
                             }`} 
-                            style={{ width: `${patient.compliance}%` }}
+                            style={{ width: `${client.compliance}%` }}
                           />
                         </div>
-                        <span className="text-xs font-medium">{patient.compliance}%</span>
+                        <span className="text-xs font-medium">{client.compliance}%</span>
                       </div>
                     </TableCell>
                     <TableCell className="text-muted-foreground">
-                      {patient.lastVisit}
+                      {client.lastVisit}
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
@@ -147,7 +147,7 @@ export default function PatientsList() {
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Действия</DropdownMenuLabel>
                           <DropdownMenuItem asChild>
-                            <Link href={`/patients/${patient.id}`}>Открыть карту</Link>
+                            <Link href={`/patients/${client.id}`}>Открыть карту</Link>
                           </DropdownMenuItem>
                           <DropdownMenuItem>Создать протокол</DropdownMenuItem>
                           <DropdownMenuSeparator />
