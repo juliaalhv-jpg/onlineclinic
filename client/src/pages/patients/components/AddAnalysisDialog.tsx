@@ -93,19 +93,43 @@ export function AddAnalysisDialog({ open, onOpenChange, clientName }: AddAnalysi
   }, [filteredBiomarkers]);
 
   const handleUploadToCabinet = () => {
-    // Generate Items List
-    const panelItems = selectedPanelObjects.map(p => p.title);
-    const biomarkerItems = selectedBiomarkerObjects.map(b => b.name);
-    const allItems = [...panelItems, ...biomarkerItems];
+    // Generate Title intelligently
+    let title = "Назначение анализов";
+    if (selectedPanelObjects.length === 1 && selectedBiomarkerObjects.length === 0) {
+      title = selectedPanelObjects[0].title;
+    } else if (selectedPanelObjects.length > 0) {
+       title = `Комплексное назначение (${selectedPanelObjects.map(p => p.title).join(", ")})`;
+    } else if (selectedBiomarkerObjects.length > 0) {
+       title = "Индивидуальные биомаркеры";
+    }
+
+    // Generate Items List for display
+    // For panels, we might want to list the biomarkers IN the panel if it's a single panel, 
+    // or just list the panel names if it's complex.
+    // The screenshot shows specific biomarkers listed: "ТТГ, Т4 свободный..."
     
+    let displayItems: string[] = [];
+    
+    if (selectedPanelObjects.length > 0) {
+      // Collect biomarkers from panels for detailed list
+      selectedPanelObjects.forEach(panel => {
+         const panelMarkers = BIOMARKERS_DB.filter(b => panel.biomarkers.includes(b.id)).map(b => b.name);
+         displayItems = [...displayItems, ...panelMarkers];
+      });
+    }
+    
+    // Add individual biomarkers
+    const individualNames = selectedBiomarkerObjects.map(b => b.name);
+    displayItems = [...displayItems, ...individualNames];
+
     // Create new analysis record
     const newAnalysis = {
       id: Date.now(),
       date: new Date().toLocaleDateString("ru-RU"),
-      title: "Назначение от " + new Date().toLocaleDateString("ru-RU"),
+      title: title,
       status: "pending",
-      items: allItems,
-      clinicNote: note || "Сдать натощак."
+      items: displayItems,
+      clinicNote: note || "Сдать натощак, в первой половине дня."
     };
 
     // Save to localStorage to simulate backend
@@ -114,7 +138,7 @@ export function AddAnalysisDialog({ open, onOpenChange, clientName }: AddAnalysi
 
     toast({
       title: "Загружено в личный кабинет",
-      description: `Назначение для ${clientName} успешно создано.`,
+      description: `Назначение "${title}" успешно создано для клиента.`,
     });
     
     onOpenChange(false);
