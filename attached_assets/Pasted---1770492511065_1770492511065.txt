@@ -1,0 +1,235 @@
+ТЗ: Добавить справочник БАД в существующую систему без риска поломок
+Цель
+
+Добавить модуль “Справочник БАД” (Supplements Catalog) с нормализованной моделью:
+Ингредиенты → Функции → Состояния → Протокольные фазы → Продукты (БАД),
+с возможностью использования в протоколах и с защитой от дубликатов/конфликтов.
+
+Критичные требования “ничего не сломать”
+
+Никаких breaking changes в существующих таблицах/эндпоинтах, которые уже используются фронтом.
+
+Все новые поля/связи — через новые таблицы или nullable поля.
+
+Включение функциональности — через feature flag supplement_catalog_v1.
+
+Миграции — backward compatible, откат возможен.
+
+Добавить аудит/версионность: кто и когда изменил записи.
+
+1) Сущности и связи
+1.1. Основные таблицы
+
+ingredients — активные вещества (ядро).
+
+functions — биохимические функции (NRF2, метилирование, желчеотток…).
+
+conditions — клинические состояния (ИР, СРК, NAFLD…).
+
+supplements — коммерческие продукты (БАД).
+
+protocol_phases — роли в протоколе (base, rebuild, antimicrobial…).
+
+tags (опционально) — универсальные теги.
+
+1.2. Связующие таблицы (many-to-many)
+
+ingredient_function
+
+function_condition
+
+supplement_ingredient (с дозировками и формой вещества)
+
+ingredient_protocol_phase (какая роль у вещества в протоколе)
+
+supplement_tag (опционально)
+
+ingredient_interaction (синергии/антагонизмы)
+
+ingredient_contraindication (противопоказания/осторожность)
+
+2) Минимальный функционал (MVP)
+
+CRUD для:
+
+ингредиентов
+
+функций
+
+БАД
+
+В карточке БАД:
+
+список ингредиентов с дозировками и формами
+
+Поиск:
+
+по названию БАД
+
+по ингредиенту
+
+по функции (через ингредиенты)
+
+Безопасность:
+
+роли: admin, editor, viewer
+
+Аудит:
+
+created_at, updated_at, created_by, updated_by, version
+
+3) Расширение (V1.1)
+
+Детектор дублей в протоколе:
+
+суммирование дозировок по витаминам/минералам/ключевым веществам
+
+Взаимодействия/конфликты:
+
+железо ↔ кальций, NAC ↔ особенности и т.д. (как справочная логика, не “медицинские назначения”)
+
+Мониторинг:
+
+рекомендуемые маркеры/анализы (как список)
+
+4) Интеграция в текущую систему протоколов (без поломок)
+
+Ничего не меняем в текущем “протоколе”, добавляем новую связь:
+
+protocol_items (если есть) или новая таблица protocol_supplements
+
+В протокол добавляем ссылки:
+
+supplement_id
+
+dose_text (свободный текст)
+
+timing (утро/вечер/с едой/натощак)
+
+duration_days
+
+Старый механизм протоколов продолжает работать.
+
+5) Feature flag и безопасный rollout
+
+По умолчанию supplement_catalog_v1 = false
+
+В админке/конфиге включаем на тестовом окружении → staging → production
+
+Если что-то пошло не так — выключаем флаг, система возвращается к прежнему виду.
+
+6) Тесты, которые обязательны
+
+Миграции накатываются на копию прод-БД.
+
+CRUD тесты по каждому эндпоинту.
+
+Тесты на права доступа (RBAC).
+
+Тест на “выключенный feature flag” — UI/API не ломаются.
+
+Нагрузочный тест поиска (хотя бы smoke).
+
+7) Пример схемы (SQL-псевдокод)
+
+Можно использовать как основу для миграции.
+
+-- INGREDIENTS
+CREATE TABLE ingredients (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL,
+  canonical_name TEXT NOT NULL,
+  description TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  created_by UUID NULL,
+  updated_by UUID NULL,
+  version INT NOT NULL DEFAULT 1,
+  UNIQUE (canonical_name)
+);
+
+-- FUNCTIONS
+CREATE TABLE functions (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT NULL,
+  UNIQUE (name)
+);
+
+-- CONDITIONS
+CREATE TABLE conditions (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT NULL,
+  UNIQUE (name)
+);
+
+-- SUPPLEMENTS (commercial products)
+CREATE TABLE supplements (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL,
+  brand TEXT NULL,
+  form TEXT NULL,                  -- capsule/powder/liquid etc.
+  sku TEXT NULL,
+  url TEXT NULL,
+  servings_per_container INT NULL,
+  serving_size TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- Supplement ↔ Ingredient with dosages
+CREATE TABLE supplement_ingredient (
+  supplement_id UUID NOT NULL REFERENCES supplements(id) ON DELETE CASCADE,
+  ingredient_id UUID NOT NULL REFERENCES ingredients(id),
+  ingredient_form TEXT NULL,        -- e.g. magnesium glycinate
+  amount_per_serving NUMERIC NULL,
+  unit TEXT NULL,                   -- mg, mcg, IU
+  standardized_to TEXT NULL,         -- e.g. 5% withanolides
+  PRIMARY KEY (supplement_id, ingredient_id, ingredient_form)
+);
+
+-- Ingredient ↔ Function
+CREATE TABLE ingredient_function (
+  ingredient_id UUID NOT NULL REFERENCES ingredients(id) ON DELETE CASCADE,
+  function_id UUID NOT NULL REFERENCES functions(id) ON DELETE CASCADE,
+  evidence_level TEXT NULL,          -- optional
+  PRIMARY KEY (ingredient_id, function_id)
+);
+
+-- Function ↔ Condition
+CREATE TABLE function_condition (
+  function_id UUID NOT NULL REFERENCES functions(id) ON DELETE CASCADE,
+  condition_id UUID NOT NULL REFERENCES conditions(id) ON DELETE CASCADE,
+  PRIMARY KEY (function_id, condition_id)
+);
+
+8) Эндпоинты (пример)
+
+GET /api/supplements?query=&ingredient_id=&function_id=
+
+POST /api/supplements
+
+GET /api/supplements/:id
+
+PUT /api/supplements/:id
+
+GET /api/ingredients?query=
+
+POST /api/ingredients
+
+POST /api/supplements/:id/ingredients (добавить ингредиент с дозировкой)
+
+9) Индексы и производительность
+
+Индекс ingredients(canonical_name)
+
+Индекс supplements(name, brand)
+
+Индексы на связующие таблицы по ingredient_id, supplement_id
+
+10) Резервный план (rollback)
+
+Миграции не трогают текущие таблицы → откат = отключение флага + удаление новых таблиц при необходимости.
+
+Перед деплоем — дамп БД.
