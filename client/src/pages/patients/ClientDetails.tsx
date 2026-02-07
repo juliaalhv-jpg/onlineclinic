@@ -34,6 +34,7 @@ import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 
 import { QuestionnaireReview } from "./components/QuestionnaireReview";
+import { AddAnalysisDialog } from "./components/AddAnalysisDialog";
 
 export default function ClientDetails() {
   const { id } = useParams();
@@ -44,6 +45,7 @@ export default function ClientDetails() {
 
   const [activeTab, setActiveTab] = useState("anketa");
   const [accessibleLessons, setAccessibleLessons] = useState<string[]>(client.accessibleLessons || []);
+  const [isAnalysisDialogOpen, setIsAnalysisDialogOpen] = useState(false);
 
   const [notes, setNotes] = useState([
     { id: 1, type: 'public', text: "Не забудьте принимать магний за 30 минут до сна.", date: "Сегодня, 10:00", author: "Александр Иванов" },
@@ -69,6 +71,11 @@ export default function ClientDetails() {
   };
 
   const handleAction = (label: string, route?: string) => {
+    if (label === "Добавить анализ") {
+      setIsAnalysisDialogOpen(true);
+      return;
+    }
+
     if (label === "Анкета") {
       setActiveTab("anketa");
       // Scroll to tabs if needed, or just let the tab switch happen
@@ -103,6 +110,12 @@ export default function ClientDetails() {
     <MainLayout>
       <div className="space-y-6 animate-in fade-in duration-500">
         
+        <AddAnalysisDialog 
+          open={isAnalysisDialogOpen} 
+          onOpenChange={setIsAnalysisDialogOpen} 
+          clientName={client.fullName}
+        />
+
         {/* Header / Breadcrumb */}
         <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
           <Link href="/patients">
