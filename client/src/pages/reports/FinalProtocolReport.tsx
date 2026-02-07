@@ -272,6 +272,7 @@ export default function FinalProtocolReport() {
                           <th className="px-6 py-2">Дозировка</th>
                           <th className="px-6 py-2">Время приема</th>
                           <th className="px-6 py-2">Примечание</th>
+                          <th className="px-6 py-2">Ссылка</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y">
@@ -280,12 +281,14 @@ export default function FinalProtocolReport() {
                           <td className="px-6 py-3">[Доза]</td>
                           <td className="px-6 py-3">[Утро/Вечер]</td>
                           <td className="px-6 py-3 text-slate-500">[Комментарий]</td>
+                          <td className="px-6 py-3"><a href="#" className="text-blue-600 underline text-xs">Подробнее</a></td>
                         </tr>
                         <tr>
                           <td className="px-6 py-3 font-medium">[Название]</td>
                           <td className="px-6 py-3">[Доза]</td>
                           <td className="px-6 py-3">[Утро/Вечер]</td>
                           <td className="px-6 py-3 text-slate-500">[Комментарий]</td>
+                          <td className="px-6 py-3"><a href="#" className="text-blue-600 underline text-xs">Подробнее</a></td>
                         </tr>
                       </tbody>
                     </table>
