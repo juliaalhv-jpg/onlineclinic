@@ -32,6 +32,8 @@ import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 
+import { QuestionnaireReview } from "./components/QuestionnaireReview";
+
 export default function ClientDetails() {
   const { id } = useParams();
   const [_, setLocation] = useLocation();
@@ -162,128 +164,8 @@ export default function ClientDetails() {
                 ))}
               </TabsList>
 
-              <TabsContent value="anketa" className="mt-6 space-y-8">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Анкета клиента</CardTitle>
-                    <CardDescription>Заполнена 6 Февраля 2024</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    {/* Mock Filled Questionnaire Sections */}
-                    <div className="space-y-4 border rounded-lg p-4">
-                      <div className="flex justify-between items-center">
-                        <h3 className="font-semibold text-lg">Персональные данные</h3>
-                        <Badge variant="outline" className="text-emerald-600 bg-emerald-50">Заполнено</Badge>
-                      </div>
-                      <div className="grid grid-cols-2 gap-4 text-sm">
-                         <div>
-                           <span className="text-muted-foreground block mb-1">Профессия</span>
-                           <span className="font-medium">Менеджер проектов</span>
-                         </div>
-                         <div>
-                           <span className="text-muted-foreground block mb-1">Ночные смены</span>
-                           <span className="font-medium">Нет</span>
-                         </div>
-                      </div>
-                      <div className="pt-2 border-t mt-2">
-                        <label className="text-xs font-semibold uppercase text-muted-foreground mb-1.5 block">Комментарий специалиста</label>
-                        <Textarea placeholder="Ваши заметки по разделу..." className="h-20 bg-amber-50/30 border-amber-100 resize-none" />
-                      </div>
-                    </div>
-
-                    <div className="space-y-4 border rounded-lg p-4">
-                      <div className="flex justify-between items-center">
-                        <h3 className="font-semibold text-lg">Жалобы и симптомы</h3>
-                        <Badge variant="outline" className="text-emerald-600 bg-emerald-50">Заполнено</Badge>
-                      </div>
-                      <div className="grid grid-cols-1 gap-4 text-sm">
-                         <div>
-                           <span className="text-muted-foreground block mb-1">Основная жалоба</span>
-                           <span className="font-medium">Постоянная усталость во второй половине дня, сложно просыпаться по утрам. Тяга к сладкому.</span>
-                         </div>
-                         <div>
-                           <span className="text-muted-foreground block mb-1">Отмеченные симптомы</span>
-                           <div className="flex gap-2 flex-wrap">
-                             <Badge variant="secondary">Усталость</Badge>
-                             <Badge variant="secondary">Лишний вес</Badge>
-                             <Badge variant="secondary">Тяга к сладкому</Badge>
-                           </div>
-                         </div>
-                      </div>
-                      <div className="pt-2 border-t mt-2">
-                        <label className="text-xs font-semibold uppercase text-muted-foreground mb-1.5 block">Комментарий специалиста</label>
-                        <Textarea placeholder="Ваши заметки по разделу..." className="h-20 bg-amber-50/30 border-amber-100 resize-none" />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Functional Matrix Section */}
-                <div className="space-y-6">
-                  <div className="flex items-center gap-2">
-                    <Activity className="h-5 w-5 text-primary" />
-                    <h2 className="text-xl font-bold">Функциональная Матрица</h2>
-                  </div>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <Card className="border-t-4 border-t-blue-500">
-                      <CardHeader className="pb-2">
-                         <CardTitle className="text-base">Предшественники (Antecedents)</CardTitle>
-                         <CardDescription className="text-xs">Генетика, семейная история</CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                        <Textarea className="bg-slate-50 min-h-[100px]" placeholder="Введите данные..." />
-                      </CardContent>
-                    </Card>
-
-                    <Card className="border-t-4 border-t-red-500">
-                      <CardHeader className="pb-2">
-                         <CardTitle className="text-base">Триггеры (Triggers)</CardTitle>
-                         <CardDescription className="text-xs">Запускающие события</CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                         <Textarea className="bg-slate-50 min-h-[100px]" placeholder="Введите данные..." />
-                      </CardContent>
-                    </Card>
-
-                    <Card className="border-t-4 border-t-purple-500">
-                      <CardHeader className="pb-2">
-                         <CardTitle className="text-base">Медиаторы (Mediators)</CardTitle>
-                         <CardDescription className="text-xs">Поддерживающие факторы</CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                         <Textarea className="bg-slate-50 min-h-[100px]" placeholder="Введите данные..." />
-                      </CardContent>
-                    </Card>
-
-                    <Card className="border-t-4 border-t-orange-500">
-                      <CardHeader className="pb-2">
-                         <CardTitle className="text-base">Системы под стрессом</CardTitle>
-                         <CardDescription className="text-xs">Дисбалансы систем</CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                         <Textarea className="bg-slate-50 min-h-[100px]" placeholder="Введите данные..." />
-                      </CardContent>
-                    </Card>
-                  </div>
-
-                  <Card className="border-t-4 border-t-emerald-500 bg-emerald-50/30">
-                    <CardHeader className="pb-2">
-                       <CardTitle className="text-base">Терапевтические цели</CardTitle>
-                       <CardDescription className="text-xs">Стратегия восстановления</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                       <Textarea className="bg-white min-h-[120px]" placeholder="Опишите основные цели терапии..." />
-                    </CardContent>
-                  </Card>
-
-                  <div className="flex justify-end">
-                    <Button className="bg-[#0E8C8C] hover:bg-[#0C7A7A]">
-                      <CheckCircle2 className="mr-2 h-4 w-4" />
-                      Сохранить анализ
-                    </Button>
-                  </div>
-                </div>
+              <TabsContent value="anketa" className="mt-6">
+                <QuestionnaireReview />
               </TabsContent>
 
               <TabsContent value="overview" className="mt-6 space-y-6">
