@@ -1,16 +1,425 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
+
+const uploadDir = path.join(process.cwd(), "uploads");
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, uploadDir),
+    filename: (_req, file, cb) => {
+      const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+      cb(null, uniqueSuffix + path.extname(file.originalname));
+    },
+  }),
+});
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.use("/uploads", (await import("express")).default.static(uploadDir));
+
+  // ============ USERS ============
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      const user = await storage.getUserByUsername(username);
+      if (!user || user.password !== password) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+      const { password: _, ...safeUser } = user;
+      return res.json(safeUser);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/users/:id", async (req, res) => {
+    try {
+      const user = await storage.getUser(req.params.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      const { password: _, ...safeUser } = user;
+      return res.json(safeUser);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ============ CLIENTS ============
+  app.get("/api/clients", async (_req, res) => {
+    try {
+      const result = await storage.getClients();
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/clients/:id", async (req, res) => {
+    try {
+      const client = await storage.getClient(req.params.id);
+      if (!client) return res.status(404).json({ message: "Client not found" });
+      return res.json(client);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/clients", async (req, res) => {
+    try {
+      const client = await storage.createClient(req.body);
+      return res.status(201).json(client);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/clients/:id", async (req, res) => {
+    try {
+      const client = await storage.updateClient(req.params.id, req.body);
+      if (!client) return res.status(404).json({ message: "Client not found" });
+      return res.json(client);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/clients/:id", async (req, res) => {
+    try {
+      await storage.deleteClient(req.params.id);
+      return res.status(204).send();
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ============ DIARY ENTRIES ============
+  app.get("/api/diary", async (_req, res) => {
+    try {
+      const result = await storage.getDiaryEntries();
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/diary/client/:clientId", async (req, res) => {
+    try {
+      const result = await storage.getDiaryEntriesByClient(req.params.clientId);
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/diary/:id", async (req, res) => {
+    try {
+      const entry = await storage.getDiaryEntry(req.params.id);
+      if (!entry) return res.status(404).json({ message: "Diary entry not found" });
+      return res.json(entry);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/diary", async (req, res) => {
+    try {
+      const entry = await storage.createDiaryEntry(req.body);
+      return res.status(201).json(entry);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/diary/:id", async (req, res) => {
+    try {
+      const entry = await storage.updateDiaryEntry(req.params.id, req.body);
+      if (!entry) return res.status(404).json({ message: "Diary entry not found" });
+      return res.json(entry);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/diary/:id", async (req, res) => {
+    try {
+      await storage.deleteDiaryEntry(req.params.id);
+      return res.status(204).send();
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ============ PHOTO UPLOAD ============
+  app.post("/api/upload", upload.single("photo"), (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+      const url = `/uploads/${req.file.filename}`;
+      return res.json({ url });
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ============ PROTOCOLS ============
+  app.get("/api/protocols", async (_req, res) => {
+    try {
+      const result = await storage.getProtocols();
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/protocols/client/:clientId", async (req, res) => {
+    try {
+      const result = await storage.getProtocolsByClient(req.params.clientId);
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/protocols/:id", async (req, res) => {
+    try {
+      const protocol = await storage.getProtocol(req.params.id);
+      if (!protocol) return res.status(404).json({ message: "Protocol not found" });
+      return res.json(protocol);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/protocols", async (req, res) => {
+    try {
+      const protocol = await storage.createProtocol(req.body);
+      return res.status(201).json(protocol);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/protocols/:id", async (req, res) => {
+    try {
+      const protocol = await storage.updateProtocol(req.params.id, req.body);
+      if (!protocol) return res.status(404).json({ message: "Protocol not found" });
+      return res.json(protocol);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/protocols/:id", async (req, res) => {
+    try {
+      await storage.deleteProtocol(req.params.id);
+      return res.status(204).send();
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ============ APPOINTMENTS ============
+  app.get("/api/appointments", async (_req, res) => {
+    try {
+      const result = await storage.getAppointments();
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/appointments/client/:clientId", async (req, res) => {
+    try {
+      const result = await storage.getAppointmentsByClient(req.params.clientId);
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/appointments", async (req, res) => {
+    try {
+      const appointment = await storage.createAppointment(req.body);
+      return res.status(201).json(appointment);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/appointments/:id", async (req, res) => {
+    try {
+      const appointment = await storage.updateAppointment(req.params.id, req.body);
+      if (!appointment) return res.status(404).json({ message: "Appointment not found" });
+      return res.json(appointment);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/appointments/:id", async (req, res) => {
+    try {
+      await storage.deleteAppointment(req.params.id);
+      return res.status(204).send();
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ============ LAB RESULTS ============
+  app.get("/api/labs", async (_req, res) => {
+    try {
+      const result = await storage.getLabResults();
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/labs/client/:clientId", async (req, res) => {
+    try {
+      const result = await storage.getLabResultsByClient(req.params.clientId);
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/labs", async (req, res) => {
+    try {
+      const lab = await storage.createLabResult(req.body);
+      return res.status(201).json(lab);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/labs/:id", async (req, res) => {
+    try {
+      const lab = await storage.updateLabResult(req.params.id, req.body);
+      if (!lab) return res.status(404).json({ message: "Lab result not found" });
+      return res.json(lab);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/labs/:id", async (req, res) => {
+    try {
+      await storage.deleteLabResult(req.params.id);
+      return res.status(204).send();
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ============ LESSONS (Knowledge Base) ============
+  app.get("/api/lessons", async (_req, res) => {
+    try {
+      const result = await storage.getLessons();
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/lessons/:id", async (req, res) => {
+    try {
+      const lesson = await storage.getLesson(req.params.id);
+      if (!lesson) return res.status(404).json({ message: "Lesson not found" });
+      return res.json(lesson);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/lessons", async (req, res) => {
+    try {
+      const lesson = await storage.createLesson(req.body);
+      return res.status(201).json(lesson);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/lessons/:id", async (req, res) => {
+    try {
+      const lesson = await storage.updateLesson(req.params.id, req.body);
+      if (!lesson) return res.status(404).json({ message: "Lesson not found" });
+      return res.json(lesson);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/lessons/:id", async (req, res) => {
+    try {
+      await storage.deleteLesson(req.params.id);
+      return res.status(204).send();
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ============ CLIENT NOTES ============
+  app.get("/api/notes/:clientId", async (req, res) => {
+    try {
+      const result = await storage.getClientNotes(req.params.clientId);
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/notes", async (req, res) => {
+    try {
+      const note = await storage.createClientNote(req.body);
+      return res.status(201).json(note);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/notes/:id", async (req, res) => {
+    try {
+      await storage.deleteClientNote(req.params.id);
+      return res.status(204).send();
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ============ DASHBOARD STATS ============
+  app.get("/api/dashboard/stats", async (_req, res) => {
+    try {
+      const allClients = await storage.getClients();
+      const allAppointments = await storage.getAppointments();
+      const allLabs = await storage.getLabResults();
+      
+      const activeClients = allClients.filter(c => c.status === "active").length;
+      const newConsultations = allAppointments.filter(a => a.type === "initial" && a.status === "pending").length;
+      const pendingAnalyses = allLabs.filter(l => l.status === "pending").length;
+      const lowCompliance = allClients.filter(c => c.compliance < 50 && c.status === "active").length;
+
+      return res.json({
+        activeClients,
+        newConsultations,
+        pendingAnalyses,
+        lowCompliance,
+      });
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
 
   return httpServer;
 }

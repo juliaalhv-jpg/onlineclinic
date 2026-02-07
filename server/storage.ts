@@ -1,38 +1,243 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { eq } from "drizzle-orm";
+import { db } from "./db";
+import {
+  users, clients, diaryEntries, protocols, appointments, labResults, lessons, clientNotes,
+  type User, type InsertUser,
+  type Client, type InsertClient,
+  type DiaryEntry, type InsertDiaryEntry,
+  type Protocol, type InsertProtocol,
+  type Appointment, type InsertAppointment,
+  type LabResult, type InsertLabResult,
+  type Lesson, type InsertLesson,
+  type ClientNote, type InsertClientNote,
+} from "@shared/schema";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+
+  getClients(): Promise<Client[]>;
+  getClient(id: string): Promise<Client | undefined>;
+  createClient(client: InsertClient): Promise<Client>;
+  updateClient(id: string, data: Partial<InsertClient>): Promise<Client | undefined>;
+  deleteClient(id: string): Promise<void>;
+
+  getDiaryEntries(): Promise<DiaryEntry[]>;
+  getDiaryEntriesByClient(clientId: string): Promise<DiaryEntry[]>;
+  getDiaryEntry(id: string): Promise<DiaryEntry | undefined>;
+  createDiaryEntry(entry: InsertDiaryEntry): Promise<DiaryEntry>;
+  updateDiaryEntry(id: string, data: Partial<InsertDiaryEntry>): Promise<DiaryEntry | undefined>;
+  deleteDiaryEntry(id: string): Promise<void>;
+
+  getProtocols(): Promise<Protocol[]>;
+  getProtocolsByClient(clientId: string): Promise<Protocol[]>;
+  getProtocol(id: string): Promise<Protocol | undefined>;
+  createProtocol(protocol: InsertProtocol): Promise<Protocol>;
+  updateProtocol(id: string, data: Partial<InsertProtocol>): Promise<Protocol | undefined>;
+  deleteProtocol(id: string): Promise<void>;
+
+  getAppointments(): Promise<Appointment[]>;
+  getAppointmentsByClient(clientId: string): Promise<Appointment[]>;
+  getAppointment(id: string): Promise<Appointment | undefined>;
+  createAppointment(appointment: InsertAppointment): Promise<Appointment>;
+  updateAppointment(id: string, data: Partial<InsertAppointment>): Promise<Appointment | undefined>;
+  deleteAppointment(id: string): Promise<void>;
+
+  getLabResults(): Promise<LabResult[]>;
+  getLabResultsByClient(clientId: string): Promise<LabResult[]>;
+  createLabResult(result: InsertLabResult): Promise<LabResult>;
+  updateLabResult(id: string, data: Partial<InsertLabResult>): Promise<LabResult | undefined>;
+  deleteLabResult(id: string): Promise<void>;
+
+  getLessons(): Promise<Lesson[]>;
+  getLesson(id: string): Promise<Lesson | undefined>;
+  createLesson(lesson: InsertLesson): Promise<Lesson>;
+  updateLesson(id: string, data: Partial<InsertLesson>): Promise<Lesson | undefined>;
+  deleteLesson(id: string): Promise<void>;
+
+  getClientNotes(clientId: string): Promise<ClientNote[]>;
+  createClientNote(note: InsertClientNote): Promise<ClientNote>;
+  deleteClientNote(id: string): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createUser(user: InsertUser): Promise<User> {
+    const [created] = await db.insert(users).values(user).returning();
+    return created;
+  }
+
+  async getClients(): Promise<Client[]> {
+    return db.select().from(clients);
+  }
+
+  async getClient(id: string): Promise<Client | undefined> {
+    const [client] = await db.select().from(clients).where(eq(clients.id, id));
+    return client;
+  }
+
+  async createClient(client: InsertClient): Promise<Client> {
+    const [created] = await db.insert(clients).values(client).returning();
+    return created;
+  }
+
+  async updateClient(id: string, data: Partial<InsertClient>): Promise<Client | undefined> {
+    const [updated] = await db.update(clients).set(data).where(eq(clients.id, id)).returning();
+    return updated;
+  }
+
+  async deleteClient(id: string): Promise<void> {
+    await db.delete(clients).where(eq(clients.id, id));
+  }
+
+  async getDiaryEntries(): Promise<DiaryEntry[]> {
+    return db.select().from(diaryEntries);
+  }
+
+  async getDiaryEntriesByClient(clientId: string): Promise<DiaryEntry[]> {
+    return db.select().from(diaryEntries).where(eq(diaryEntries.clientId, clientId));
+  }
+
+  async getDiaryEntry(id: string): Promise<DiaryEntry | undefined> {
+    const [entry] = await db.select().from(diaryEntries).where(eq(diaryEntries.id, id));
+    return entry;
+  }
+
+  async createDiaryEntry(entry: InsertDiaryEntry): Promise<DiaryEntry> {
+    const [created] = await db.insert(diaryEntries).values(entry).returning();
+    return created;
+  }
+
+  async updateDiaryEntry(id: string, data: Partial<InsertDiaryEntry>): Promise<DiaryEntry | undefined> {
+    const [updated] = await db.update(diaryEntries).set(data).where(eq(diaryEntries.id, id)).returning();
+    return updated;
+  }
+
+  async deleteDiaryEntry(id: string): Promise<void> {
+    await db.delete(diaryEntries).where(eq(diaryEntries.id, id));
+  }
+
+  async getProtocols(): Promise<Protocol[]> {
+    return db.select().from(protocols);
+  }
+
+  async getProtocolsByClient(clientId: string): Promise<Protocol[]> {
+    return db.select().from(protocols).where(eq(protocols.clientId, clientId));
+  }
+
+  async getProtocol(id: string): Promise<Protocol | undefined> {
+    const [protocol] = await db.select().from(protocols).where(eq(protocols.id, id));
+    return protocol;
+  }
+
+  async createProtocol(protocol: InsertProtocol): Promise<Protocol> {
+    const [created] = await db.insert(protocols).values(protocol).returning();
+    return created;
+  }
+
+  async updateProtocol(id: string, data: Partial<InsertProtocol>): Promise<Protocol | undefined> {
+    const [updated] = await db.update(protocols).set(data).where(eq(protocols.id, id)).returning();
+    return updated;
+  }
+
+  async deleteProtocol(id: string): Promise<void> {
+    await db.delete(protocols).where(eq(protocols.id, id));
+  }
+
+  async getAppointments(): Promise<Appointment[]> {
+    return db.select().from(appointments);
+  }
+
+  async getAppointmentsByClient(clientId: string): Promise<Appointment[]> {
+    return db.select().from(appointments).where(eq(appointments.clientId, clientId));
+  }
+
+  async getAppointment(id: string): Promise<Appointment | undefined> {
+    const [apt] = await db.select().from(appointments).where(eq(appointments.id, id));
+    return apt;
+  }
+
+  async createAppointment(appointment: InsertAppointment): Promise<Appointment> {
+    const [created] = await db.insert(appointments).values(appointment).returning();
+    return created;
+  }
+
+  async updateAppointment(id: string, data: Partial<InsertAppointment>): Promise<Appointment | undefined> {
+    const [updated] = await db.update(appointments).set(data).where(eq(appointments.id, id)).returning();
+    return updated;
+  }
+
+  async deleteAppointment(id: string): Promise<void> {
+    await db.delete(appointments).where(eq(appointments.id, id));
+  }
+
+  async getLabResults(): Promise<LabResult[]> {
+    return db.select().from(labResults);
+  }
+
+  async getLabResultsByClient(clientId: string): Promise<LabResult[]> {
+    return db.select().from(labResults).where(eq(labResults.clientId, clientId));
+  }
+
+  async createLabResult(result: InsertLabResult): Promise<LabResult> {
+    const [created] = await db.insert(labResults).values(result).returning();
+    return created;
+  }
+
+  async updateLabResult(id: string, data: Partial<InsertLabResult>): Promise<LabResult | undefined> {
+    const [updated] = await db.update(labResults).set(data).where(eq(labResults.id, id)).returning();
+    return updated;
+  }
+
+  async deleteLabResult(id: string): Promise<void> {
+    await db.delete(labResults).where(eq(labResults.id, id));
+  }
+
+  async getLessons(): Promise<Lesson[]> {
+    return db.select().from(lessons);
+  }
+
+  async getLesson(id: string): Promise<Lesson | undefined> {
+    const [lesson] = await db.select().from(lessons).where(eq(lessons.id, id));
+    return lesson;
+  }
+
+  async createLesson(lesson: InsertLesson): Promise<Lesson> {
+    const [created] = await db.insert(lessons).values(lesson).returning();
+    return created;
+  }
+
+  async updateLesson(id: string, data: Partial<InsertLesson>): Promise<Lesson | undefined> {
+    const [updated] = await db.update(lessons).set(data).where(eq(lessons.id, id)).returning();
+    return updated;
+  }
+
+  async deleteLesson(id: string): Promise<void> {
+    await db.delete(lessons).where(eq(lessons.id, id));
+  }
+
+  async getClientNotes(clientId: string): Promise<ClientNote[]> {
+    return db.select().from(clientNotes).where(eq(clientNotes.clientId, clientId));
+  }
+
+  async createClientNote(note: InsertClientNote): Promise<ClientNote> {
+    const [created] = await db.insert(clientNotes).values(note).returning();
+    return created;
+  }
+
+  async deleteClientNote(id: string): Promise<void> {
+    await db.delete(clientNotes).where(eq(clientNotes.id, id));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
