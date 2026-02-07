@@ -270,3 +270,132 @@ export const MOCK_LIFESTYLE_RECOMMENDATIONS = [
   { id: 'ls3', title: 'Контрастный душ', category: 'Общее', description: 'Утром, заканчивать холодной водой.' },
   { id: 'ls4', title: 'Медитация', category: 'Стресс-менеджмент', description: '10 минут утром или перед сном.' },
 ];
+
+export const DIET_PROTOCOLS = [
+  { 
+    id: "dp-1", 
+    category: "Базовые «здоровые» паттерны",
+    items: [
+      { id: "1", name: "Средиземноморский рацион", description: "Овощи, рыба, оливковое масло, бобовые, цельные продукты" },
+      { id: "2", name: "DASH", description: "Антигипертензивный; акцент на калий/магний/клетчатку, низко соли" },
+      { id: "3", name: "MIND", description: "Нейропротективный гибрид Mediterranean + DASH" },
+      { id: "4", name: "Скандинавский (Nordic)", description: "Рыба, цельные злаки, ягоды, рапсовое масло" },
+      { id: "5", name: "Whole-food / Clean eating", description: "Не «диета», а стиль: минимум ультрапереработки" },
+      { id: "6", name: "Anti-inflammatory pattern", description: "Анти-воспалительный рацион: омега-3, овощи, специи, минимум сахара/трансжиров" }
+    ]
+  },
+  {
+    id: "dp-2",
+    category: "Контроль веса и метаболизма",
+    items: [
+      { id: "7", name: "Калорийно-дефицитный рацион (CICO)", description: "Любая структура, ключ — дефицит" },
+      { id: "8", name: "Низкоуглеводный (Low-carb)", description: "Обычно 50–130 г углеводов/сут" },
+      { id: "9", name: "Очень низкоуглеводный / кетогенный (Keto/VLCKD)", description: "Минимум углеводов, кетоз" },
+      { id: "10", name: "Low-fat", description: "Низкожировой; иногда при билиарных/панкреатических задачах" },
+      { id: "11", name: "Высокобелковый (High-protein)", description: "Для снижения веса/сатиетности/сохранения мышц" },
+      { id: "12", name: "Низкий гликемический индекс/нагрузка (Low-GI/GL)", description: "Контроль скачков сахара" },
+      { id: "13", name: "Паттерн при жировой болезни печени", description: "Близок к Mediterranean + ограничение фруктозы/алкоголя/ультрапереработки" },
+      { id: "14", name: "Инсулино-сберегающий режим", description: "Меньше перекусов, аккуратно с частотой еды" }
+    ]
+  },
+  {
+    id: "dp-3",
+    category: "Временные режимы питания",
+    items: [
+      { id: "15", name: "Time-Restricted Eating (TRE)", description: "Окно питания 8–12 часов" },
+      { id: "16", name: "Интервальное голодание (IF)", description: "16/8, 14/10, 5:2, alternate-day" },
+      { id: "17", name: "Раннее ограничение окна (eTRE)", description: "Основные калории раньше, меньше вечером" },
+      { id: "18", name: "Циклическое углеводное питание", description: "Чаще спорт/композиция тела" }
+    ]
+  },
+  {
+    id: "dp-4",
+    category: "ЖКТ: функциональные и лечебные протоколы",
+    items: [
+      { id: "19", name: "Low FODMAP", description: "СРК/вздутие; этапы: исключение → реинтродукция → персонализация" },
+      { id: "20", name: "SIBO-ориентированные схемы", description: "Low fermentation, bi-phasic и др." },
+      { id: "21", name: "GAPS", description: "Кишечный синдром, спорная база" },
+      { id: "22", name: "Specific Carbohydrate Diet (SCD)", description: "IBD/диспепсия" },
+      { id: "23", name: "Элиминационные диеты", description: "Исключение триггеров на 2–6 недель → возврат" },
+      { id: "24", name: "Безглютеновая диета", description: "При целиакии или по показаниям" },
+      { id: "25", name: "Безлактозная диета", description: "При лактазной недостаточности" },
+      { id: "26", name: "Диета при ГЭРБ/рефлюксе", description: "Исключение: кофе, жирное, мята, шоколад, поздние приемы" },
+      { id: "27", name: "Диета при гастрите/язве", description: "Щадящая, мягкая текстура" },
+      { id: "28", name: "Диета при панкреатите", description: "Щадяще, контролируемый жир" },
+      { id: "29", name: "Диета при билиарных нарушениях", description: "Low-fat + распределение жира" },
+      { id: "30", name: "Диета при дивертикулезе", description: "Клетчатка в ремиссии, щадяще при обострении" }
+    ]
+  },
+  {
+    id: "dp-5",
+    category: "Аллергии и иммунные протоколы",
+    items: [
+      { id: "31", name: "Элиминация по IgE-аллергии", description: "Строго по диагнозу" },
+      { id: "32", name: "“Big-8” elimination", description: "Исключение топ-8 аллергенов" },
+      { id: "33", name: "AIP (Autoimmune Protocol)", description: "Палео-элиминация, затем реинтродукция" },
+      { id: "34", name: "Low-histamine diet", description: "При гистамин-непереносимости" },
+      { id: "35", name: "Low-salicylate / low-oxalate", description: "По показаниям" }
+    ]
+  },
+  {
+    id: "dp-6",
+    category: "Сердечно-сосудистые",
+    items: [
+      { id: "36", name: "Portfolio diet", description: "Для снижения LDL" },
+      { id: "37", name: "Therapeutic Lifestyle Changes (TLC)", description: "Классическая липидная схема" },
+      { id: "38", name: "Средиземноморская / DASH", description: "Кардио-база" }
+    ]
+  },
+  {
+    id: "dp-7",
+    category: "Почки, печень, подагра",
+    items: [
+      { id: "39", name: "Renal diet (ХБП)", description: "Контроль белка/фосфора/калия" },
+      { id: "40", name: "Низкопуриновая", description: "Подагра" },
+      { id: "41", name: "Оксалат-ограниченная", description: "При камнях" },
+      { id: "42", name: "Низконатриевая", description: "Отеки, АД" },
+      { id: "43", name: "Безалкогольный режим", description: "Печень, подагра" }
+    ]
+  },
+  {
+    id: "dp-8",
+    category: "Женское здоровье",
+    items: [
+      { id: "44", name: "Паттерн при СПКЯ/ИР", description: "Low-GI + белок/клетчатка" },
+      { id: "45", name: "Паттерн при эндометриозе", description: "Анти-воспалительный" },
+      { id: "46", name: "Паттерн при ПМС/перименопаузе", description: "Стабильный сахар, омега-3" }
+    ]
+  },
+  {
+    id: "dp-9",
+    category: "Спорт и композиция тела",
+    items: [
+      { id: "47", name: "Flexible dieting / IIFYM", description: "Учет макро/микро, гибкость" },
+      { id: "48", name: "Рекомпозиция", description: "Умеренный дефицит + высокий белок" },
+      { id: "49", name: "Периодизация питания", description: "Под тренировочный цикл" },
+      { id: "50", name: "Рационы выносливости", description: "Углеводная загрузка" },
+      { id: "51", name: "Cut/Bulk", description: "Сушка / набор" }
+    ]
+  },
+  {
+    id: "dp-10",
+    category: "Этические и религиозные",
+    items: [
+      { id: "52", name: "Вегетарианство", description: "Лакто-ово, лакто, ово" },
+      { id: "53", name: "Веганство", description: "Исключение всех ПЖП" },
+      { id: "54", name: "Пескетарианство", description: "Рыба разрешена" },
+      { id: "55", name: "Халяль/кошер", description: "Религиозные ограничения" }
+    ]
+  },
+  {
+    id: "dp-11",
+    category: "Популярные направления",
+    items: [
+      { id: "56", name: "Paleo", description: "Палеолитическая диета" },
+      { id: "57", name: "Carnivore", description: "Исключительно животная пища" },
+      { id: "58", name: "Raw food", description: "Сыроедение" },
+      { id: "59", name: "Keto variations", description: "Clean vs Dirty keto" },
+      { id: "60", name: "Detox", description: "Соковые и детокс программы" }
+    ]
+  }
+];

@@ -78,6 +78,14 @@ const REFERENCE_TYPES = [
     color: "text-indigo-600",
     bg: "bg-indigo-50"
   },
+  { 
+    title: "Рационы питания", 
+    desc: "База диетических протоколов и паттернов", 
+    icon: Pill, 
+    href: "/references/diets",
+    color: "text-green-600",
+    bg: "bg-green-50"
+  },
 ];
 
 export default function ReferencesGrid() {

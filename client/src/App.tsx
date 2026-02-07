@@ -28,6 +28,7 @@ import LabDetails from "@/pages/labs/LabDetails";
 import BiomarkersReference from "@/pages/references/Biomarkers";
 import LabPanels from "@/pages/references/LabPanels";
 import LifestyleRecommendations from "@/pages/references/LifestyleRecommendations";
+import DietProtocols from "@/pages/references/DietProtocols";
 import KnowledgeBase from "@/pages/knowledge/KnowledgeBase";
 import ClientKnowledgeBase from "@/pages/knowledge/ClientKnowledgeBase";
 
@@ -62,6 +63,7 @@ function Router() {
       <Route path="/references/lab-panels" component={LabPanels} />
       <Route path="/references/supplements" component={ReferenceSupplements} />
       <Route path="/references/lifestyle" component={LifestyleRecommendations} />
+      <Route path="/references/diets" component={DietProtocols} />
       <Route path="/settings/profile" component={SpecialistProfile} />
       <Route path="/references/:any" component={ReferencesGrid} />
       <Route component={NotFound} />
