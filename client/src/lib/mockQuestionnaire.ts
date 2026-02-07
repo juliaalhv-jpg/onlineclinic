@@ -60,7 +60,15 @@ export const QUESTIONNAIRE_STRUCTURE: QuestionnaireSection[] = [
     questions: [
       { id: "living_with", text: "С кем Вы проживаете?", type: "text", section: "family" },
       { id: "children", text: "Есть ли у Вас дети? (Укажите возраст и пол)", type: "text", section: "family" },
-      { id: "family_diseases", text: "Серьезные заболевания в семье (Отец, Мать, Бабушки/Дедушки, Братья/Сестры)", type: "text", placeholder: "Отец: Гипертония\nМать: ...", section: "family" }
+      { id: "family_history_header", text: "Семейный медицинский анамнез: Пожалуйста, укажите любые заболевания в Вашей семье, такие как рак, диабет и аутоиммунные заболевания.", type: "header", section: "family" },
+      { id: "family_mother", text: "Мать", type: "text", section: "family" },
+      { id: "family_father", text: "Отец", type: "text", section: "family" },
+      { id: "family_grandma_maternal", text: "Бабушка (по материнской линии)", type: "text", section: "family" },
+      { id: "family_grandma_paternal", text: "Бабушка (по отцовской линии)", type: "text", section: "family" },
+      { id: "family_grandpa_maternal", text: "Дед (по материнской линии)", type: "text", section: "family" },
+      { id: "family_grandpa_paternal", text: "Дед (по отцовской линии)", type: "text", section: "family" },
+      { id: "family_brothers", text: "Брат(ья)", type: "text", section: "family" },
+      { id: "family_sisters", text: "Сестра(ы)", type: "text", section: "family" }
     ]
   },
   {
