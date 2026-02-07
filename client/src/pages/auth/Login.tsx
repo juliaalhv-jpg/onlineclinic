@@ -1,133 +1,188 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { 
+  ShieldCheck, 
+  Stethoscope, 
+  ArrowRight,
+  ClipboardList,
+  FlaskConical,
+  Activity,
+  ChevronRight
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Login() {
   const [_, setLocation] = useLocation();
-  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
-  const handleLogin = (role: "specialist" | "patient") => {
-    setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      if (role === "specialist") {
-        setLocation("/dashboard");
-      } else {
-        setLocation("/patient-dashboard");
-      }
-    }, 800);
+  const handleLogin = (role: "specialist" | "client") => {
+    toast({
+      title: "Вход выполнен",
+      description: `Вы вошли как ${role === "specialist" ? "Специалист" : "Клиент"}`,
+    });
+    
+    if (role === "specialist") {
+      setLocation("/dashboard");
+    } else {
+      setLocation("/patient-dashboard");
+    }
   };
 
   return (
-    <div className="min-h-screen w-full flex">
-      {/* Left Side - Hero / Brand */}
-      <div className="hidden lg:flex w-1/2 bg-gradient-to-br from-primary to-emerald-600 relative overflow-hidden items-center justify-center p-12">
-        <div className="absolute inset-0 bg-white/10 pattern-dots" />
+    <div className="min-h-screen grid lg:grid-cols-2 bg-background font-sans">
+      {/* Left side: Hero & Features */}
+      <div className="hidden lg:flex flex-col justify-between p-12 bg-primary text-primary-foreground relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-white/5 rounded-full blur-3xl -mr-48 -mt-48" />
+        <div className="absolute bottom-0 left-0 w-96 h-96 bg-emerald-400/10 rounded-full blur-3xl -ml-48 -mb-48" />
         
-        <div className="relative z-10 max-w-lg text-white space-y-8">
-          <div className="h-16 w-16 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center">
-            <span className="text-4xl font-bold">+</span>
+        <div className="relative z-10">
+          <div className="flex items-center gap-3 mb-12">
+            <div className="h-10 w-10 rounded-xl bg-white flex items-center justify-center text-primary shadow-lg">
+              <span className="text-2xl font-bold">+</span>
+            </div>
+            <span className="text-2xl font-bold tracking-tight">Онлайн КЛИНИКА</span>
           </div>
-          
-          <h1 className="text-5xl font-bold leading-tight font-sans tracking-tight">
-            Будущее <br />
-            <span className="text-emerald-100">Интегративной</span> <br />
-            Медицины
-          </h1>
-          
-          <p className="text-lg text-emerald-50/90 font-light leading-relaxed">
-            Платформа для ведения пациентов, управления протоколами и мониторинга здоровья в режиме реального времени.
-          </p>
 
-          <div className="space-y-4 pt-8">
-            <div className="flex items-center gap-3 text-emerald-50">
-              <CheckCircle2 className="h-5 w-5 text-emerald-200" />
-              <span>Умное управление протоколами</span>
+          <div className="space-y-6 max-w-lg">
+            <h1 className="text-5xl font-extrabold leading-tight tracking-tighter">
+              Будущее<br />
+              Интегративной<br />
+              Медицины
+            </h1>
+            <p className="text-xl text-primary-foreground/80 leading-relaxed font-medium">
+              Платформа для ведения клиентов, управления протоколами и мониторинга здоровья в режиме реального времени.
+            </p>
+          </div>
+
+          <div className="mt-16 space-y-8">
+            <div className="flex items-center gap-4 group">
+              <div className="h-12 w-12 rounded-lg bg-white/10 flex items-center justify-center group-hover:bg-white/20 transition-colors">
+                <ClipboardList className="h-6 w-6 text-white" />
+              </div>
+              <div>
+                <h3 className="font-bold text-lg">Умное управление протоколами</h3>
+                <p className="text-sm text-primary-foreground/60">Создавайте персональные программы оздоровления в пару кликов</p>
+              </div>
             </div>
-            <div className="flex items-center gap-3 text-emerald-50">
-              <CheckCircle2 className="h-5 w-5 text-emerald-200" />
-              <span>Интеграция с лабораториями</span>
+            <div className="flex items-center gap-4 group">
+              <div className="h-12 w-12 rounded-lg bg-white/10 flex items-center justify-center group-hover:bg-white/20 transition-colors">
+                <FlaskConical className="h-6 w-6 text-white" />
+              </div>
+              <div>
+                <h3 className="font-bold text-lg">Интеграция с лабораториями</h3>
+                <p className="text-sm text-primary-foreground/60">Автоматический анализ и визуализация биомаркеров</p>
+              </div>
             </div>
-            <div className="flex items-center gap-3 text-emerald-50">
-              <CheckCircle2 className="h-5 w-5 text-emerald-200" />
-              <span>Контроль комплаенса пациентов</span>
+            <div className="flex items-center gap-4 group">
+              <div className="h-12 w-12 rounded-lg bg-white/10 flex items-center justify-center group-hover:bg-white/20 transition-colors">
+                <Activity className="h-6 w-6 text-white" />
+              </div>
+              <div>
+                <h3 className="font-bold text-lg">Контроль выполнения рекомендаций</h3>
+                <p className="text-sm text-primary-foreground/60">Отслеживание комплаенса и состояния клиента 24/7</p>
+              </div>
             </div>
           </div>
         </div>
+
+        <div className="relative z-10 text-sm text-primary-foreground/40 font-medium">
+          © 2026 Online CLINIC. Все права защищены.
+        </div>
       </div>
 
-      {/* Right Side - Form */}
-      <div className="flex-1 flex items-center justify-center bg-background p-8">
-        <div className="w-full max-w-md space-y-8 animate-in fade-in slide-in-from-right-8 duration-700">
-          <div className="text-center lg:text-left space-y-2">
+      {/* Right side: Login forms */}
+      <div className="flex items-center justify-center p-8 bg-muted/30">
+        <div className="w-full max-w-[440px] space-y-8 animate-in fade-in slide-in-from-right-4 duration-700">
+          <div className="text-center lg:text-left">
             <h2 className="text-3xl font-bold tracking-tight text-foreground">Добро пожаловать</h2>
-            <p className="text-muted-foreground">Войдите в систему для начала работы</p>
+            <p className="text-muted-foreground mt-2">Выберите способ входа в систему</p>
           </div>
 
-          <Tabs defaultValue="specialist" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-8">
-              <TabsTrigger value="specialist">Специалист</TabsTrigger>
-              <TabsTrigger value="patient">Пациент</TabsTrigger>
-            </TabsList>
+          <div className="grid gap-4">
+            <Button 
+              size="lg" 
+              className="h-20 justify-between text-left group px-6 bg-white hover:bg-white border-2 border-transparent hover:border-primary shadow-sm hover:shadow-md transition-all text-foreground"
+              onClick={() => handleLogin("specialist")}
+            >
+              <div className="flex items-center gap-4">
+                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                  <Stethoscope className="h-6 w-6" />
+                </div>
+                <div>
+                  <div className="font-bold text-lg">Я Специалист</div>
+                  <div className="text-xs text-muted-foreground font-medium">Вход для врачей и нутрициологов</div>
+                </div>
+              </div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary" />
+            </Button>
 
-            <TabsContent value="specialist">
-              <Card className="border-none shadow-none bg-transparent p-0">
-                <CardContent className="space-y-4 p-0">
-                  <div className="space-y-2">
-                    <Label htmlFor="email-spec">Email или Логин</Label>
-                    <Input id="email-spec" placeholder="doctor@clinic.ru" defaultValue="elena.sokolova@clinic.ru" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="password-spec">Пароль</Label>
-                    <Input id="password-spec" type="password" placeholder="••••••••" />
-                  </div>
-                  <Button 
-                    className="w-full mt-6 h-11 text-base shadow-lg shadow-primary/20 transition-all hover:shadow-primary/40" 
-                    onClick={() => handleLogin("specialist")}
-                    disabled={isLoading}
-                  >
-                    {isLoading ? "Вход..." : "Войти как Специалист"}
-                    {!isLoading && <ArrowRight className="ml-2 h-4 w-4" />}
-                  </Button>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="patient">
-              <Card className="border-none shadow-none bg-transparent p-0">
-                <CardContent className="space-y-4 p-0">
-                  <div className="space-y-2">
-                    <Label htmlFor="email-pat">Email</Label>
-                    <Input id="email-pat" placeholder="patient@example.com" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="password-pat">Пароль</Label>
-                    <Input id="password-pat" type="password" placeholder="••••••••" />
-                  </div>
-                  <Button 
-                    className="w-full mt-6 h-11 text-base" 
-                    variant="default"
-                    onClick={() => handleLogin("patient")}
-                    disabled={isLoading}
-                  >
-                    {isLoading ? "Вход..." : "Войти как Пациент"}
-                  </Button>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
-
-          <div className="text-center text-sm text-muted-foreground pt-4">
-            Нет аккаунта?{" "}
-            <a href="#" className="font-medium text-primary hover:text-primary/80 underline-offset-4 hover:underline">
-              Зарегистрироваться
-            </a>
+            <Button 
+              size="lg" 
+              variant="outline"
+              className="h-20 justify-between text-left group px-6 bg-white hover:bg-white border-2 border-transparent hover:border-emerald-500 shadow-sm hover:shadow-md transition-all text-foreground"
+              onClick={() => handleLogin("client")}
+            >
+              <div className="flex items-center gap-4">
+                <div className="h-12 w-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
+                  <ShieldCheck className="h-6 w-6" />
+                </div>
+                <div>
+                  <div className="font-bold text-lg">Я Клиент</div>
+                  <div className="text-xs text-muted-foreground font-medium">Доступ к вашему плану оздоровления</div>
+                </div>
+              </div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-emerald-500" />
+            </Button>
           </div>
+
+          <div className="relative py-4">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-muted px-2 text-muted-foreground font-semibold tracking-wider">или используйте email</span>
+            </div>
+          </div>
+
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); handleLogin("specialist"); }}>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input 
+                id="email" 
+                type="email" 
+                placeholder="name@clinic.ru" 
+                className="bg-white"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Пароль</Label>
+                <Button variant="link" size="sm" className="px-0 font-medium text-xs">Забыли пароль?</Button>
+              </div>
+              <Input 
+                id="password" 
+                type="password" 
+                className="bg-white"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            <Button type="submit" className="w-full h-11 font-bold shadow-lg shadow-primary/20">
+              Войти в систему
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </form>
+
+          <p className="text-center text-sm text-muted-foreground font-medium">
+            Нет аккаунта? <Button variant="link" className="p-0 h-auto font-bold text-primary">Зарегистрироваться</Button>
+          </p>
         </div>
       </div>
     </div>
