@@ -21,6 +21,8 @@ import FoodDiaryPage from "@/pages/diary/FoodDiaryPage";
 import SpecialistDiaryReview from "@/pages/diary/SpecialistDiaryReview";
 import ReportsPage from "@/pages/reports/ReportsPage";
 import SynopsisReport from "@/pages/reports/SynopsisReport";
+import LabsList from "@/pages/labs/LabsList";
+import LabDetails from "@/pages/labs/LabDetails";
 
 import BiomarkersReference from "@/pages/references/Biomarkers";
 import LabPanels from "@/pages/references/LabPanels";
@@ -32,6 +34,8 @@ function Router() {
       <Route path="/dashboard" component={SpecialistDashboard} />
       <Route path="/crm" component={CRM} />
       <Route path="/diary-review" component={SpecialistDiaryReview} />
+      <Route path="/labs" component={LabsList} />
+      <Route path="/labs/:id" component={LabDetails} />
       <Route path="/calendar" component={CalendarPage} />
       <Route path="/reports" component={ReportsPage} />
       <Route path="/reports/:id" component={SynopsisReport} />
