@@ -20,6 +20,7 @@ import LegalPage from "@/pages/legal/LegalPage";
 import FoodDiaryPage from "@/pages/diary/FoodDiaryPage";
 import SpecialistDiaryReview from "@/pages/diary/SpecialistDiaryReview";
 import ReportsPage from "@/pages/reports/ReportsPage";
+import SynopsisReport from "@/pages/reports/SynopsisReport";
 
 import BiomarkersReference from "@/pages/references/Biomarkers";
 import LabPanels from "@/pages/references/LabPanels";
@@ -33,6 +34,7 @@ function Router() {
       <Route path="/diary-review" component={SpecialistDiaryReview} />
       <Route path="/calendar" component={CalendarPage} />
       <Route path="/reports" component={ReportsPage} />
+      <Route path="/reports/:id" component={SynopsisReport} />
       <Route path="/patients" component={ClientsList} />
       <Route path="/patients/:id" component={ClientDetails} />
       <Route path="/protocols" component={ProtocolBuilder} />

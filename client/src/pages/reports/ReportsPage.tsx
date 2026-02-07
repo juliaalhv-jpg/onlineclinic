@@ -100,7 +100,7 @@ export default function ReportsPage() {
                 {MOCK_SYNOPSES.map((report) => (
                   <TableRow key={report.id} className="cursor-pointer hover:bg-slate-50/50 group">
                     <TableCell>
-                      <Link href={`/patients/${report.clientId}`}>
+                      <Link href={`/reports/${report.id}`}>
                         <div className="flex items-center gap-3">
                           <div className="h-9 w-9 rounded-full bg-slate-100 overflow-hidden">
                             <img src={report.clientAvatar} alt="" className="h-full w-full object-cover" />
