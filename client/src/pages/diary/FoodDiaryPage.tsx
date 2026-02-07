@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { 
   ChevronLeft, 
@@ -10,7 +10,11 @@ import {
   Moon, 
   Sun,
   Cookie,
-  MessageSquare
+  MessageSquare,
+  Scale,
+  Camera,
+  Image as ImageIcon,
+  X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,10 +23,150 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { MOCK_DIARY_ENTRIES, DiaryEntry } from "@/lib/mockData";
 
 // We use the shared MOCK_DIARY_ENTRIES as initial state to simulate connection
 const INITIAL_ENTRIES = MOCK_DIARY_ENTRIES;
+
+interface MealInputProps {
+  id: string;
+  label: string;
+  icon: any;
+  iconColor: string;
+  textValue: string;
+  onTextChange: (val: string) => void;
+  weightValue: string;
+  onWeightChange: (val: string) => void;
+  photoValue: string | null;
+  onPhotoChange: (val: string | null) => void;
+  placeholder: string;
+}
+
+const MealInput = ({ 
+  id, 
+  label, 
+  icon: Icon, 
+  iconColor, 
+  textValue, 
+  onTextChange,
+  weightValue,
+  onWeightChange,
+  photoValue,
+  onPhotoChange,
+  placeholder
+}: MealInputProps) => {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showDetails, setShowDetails] = useState(!!weightValue || !!photoValue);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // In a real app, we would upload the file here.
+      // For mockup, we create a fake URL
+      const fakeUrl = URL.createObjectURL(file);
+      onPhotoChange(fakeUrl);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <Label htmlFor={id} className="flex items-center gap-2 text-base">
+          <Icon className={`h-4 w-4 ${iconColor}`} /> {label}
+        </Label>
+      </div>
+      
+      <Textarea 
+        id={id} 
+        placeholder={placeholder}
+        value={textValue}
+        onChange={(e) => onTextChange(e.target.value)}
+        className="min-h-[80px] resize-none focus-visible:ring-1"
+      />
+
+      {/* Quick Actions Bar */}
+      <div className="flex items-center gap-2">
+         <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm" className={`h-8 gap-2 text-xs ${weightValue || photoValue ? 'border-[#0E8C8C] text-[#0E8C8C] bg-emerald-50' : 'text-slate-500'}`}>
+                {weightValue || photoValue ? (
+                  <>
+                    {weightValue && <span className="flex items-center gap-1"><Scale className="h-3 w-3" /> {weightValue}</span>}
+                    {photoValue && <span className="flex items-center gap-1"><ImageIcon className="h-3 w-3" /> Фото</span>}
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-3 w-3" /> Добавить фото и вес
+                  </>
+                )}
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Icon className={`h-5 w-5 ${iconColor}`} />
+                  {label}: Детали порции
+                </DialogTitle>
+              </DialogHeader>
+              <div className="grid gap-6 py-4">
+                <div className="space-y-2">
+                  <Label htmlFor={`${id}-weight`} className="flex items-center gap-2">
+                    <Scale className="h-4 w-4 text-slate-500" /> Вес порции
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <Input 
+                      id={`${id}-weight`}
+                      placeholder="Например: 250 г" 
+                      value={weightValue}
+                      onChange={(e) => onWeightChange(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <Camera className="h-4 w-4 text-slate-500" /> Фото еды
+                  </Label>
+                  
+                  {photoValue ? (
+                    <div className="relative rounded-lg overflow-hidden border bg-slate-100 aspect-video group">
+                      <img src={photoValue} alt="Meal" className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <Button variant="destructive" size="sm" onClick={() => onPhotoChange(null)}>
+                          <X className="h-4 w-4 mr-2" /> Удалить
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div 
+                      className="border-2 border-dashed rounded-lg p-8 flex flex-col items-center justify-center text-slate-400 hover:bg-slate-50 hover:border-slate-300 transition-colors cursor-pointer"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <Camera className="h-8 w-8 mb-2" />
+                      <span className="text-sm">Нажмите, чтобы загрузить фото</span>
+                    </div>
+                  )}
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    className="hidden" 
+                    accept="image/*"
+                    onChange={handleFileChange}
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button type="button">Готово</Button>
+                </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+         </Dialog>
+      </div>
+    </div>
+  );
+};
 
 export default function FoodDiaryPage() {
   const [location, setLocation] = useLocation();
@@ -34,10 +178,18 @@ export default function FoodDiaryPage() {
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split('T')[0],
     breakfast: "",
+    breakfastWeight: "",
+    breakfastPhoto: null as string | null,
     lunch: "",
+    lunchWeight: "",
+    lunchPhoto: null as string | null,
     dinner: "",
+    dinnerWeight: "",
+    dinnerPhoto: null as string | null,
     drinks: "",
     snacks: "",
+    snacksWeight: "",
+    snacksPhoto: null as string | null,
     comments: ""
   });
 
@@ -52,12 +204,33 @@ export default function FoodDiaryPage() {
       return;
     }
 
+    // Prepare arrays for the new structure
+    const portionWeights = [];
+    if (formData.breakfastWeight) portionWeights.push({ mealType: 'breakfast', weight: formData.breakfastWeight });
+    if (formData.lunchWeight) portionWeights.push({ mealType: 'lunch', weight: formData.lunchWeight });
+    if (formData.dinnerWeight) portionWeights.push({ mealType: 'dinner', weight: formData.dinnerWeight });
+    if (formData.snacksWeight) portionWeights.push({ mealType: 'snacks', weight: formData.snacksWeight });
+
+    const mealPhotos = [];
+    if (formData.breakfastPhoto) mealPhotos.push({ mealType: 'breakfast', url: formData.breakfastPhoto });
+    if (formData.lunchPhoto) mealPhotos.push({ mealType: 'lunch', url: formData.lunchPhoto });
+    if (formData.dinnerPhoto) mealPhotos.push({ mealType: 'dinner', url: formData.dinnerPhoto });
+    if (formData.snacksPhoto) mealPhotos.push({ mealType: 'snacks', url: formData.snacksPhoto });
+
     const newEntry: DiaryEntry = {
       id: Math.random().toString(36).substr(2, 9),
       clientId: "current", // Mock
       clientName: "Текущий Клиент",
-      ...formData,
-      createdAt: new Date()
+      date: formData.date,
+      breakfast: formData.breakfast,
+      lunch: formData.lunch,
+      dinner: formData.dinner,
+      drinks: formData.drinks,
+      snacks: formData.snacks,
+      comments: formData.comments,
+      createdAt: new Date(),
+      portionWeights,
+      mealPhotos
     };
 
     setEntries([newEntry, ...entries]);
@@ -65,10 +238,18 @@ export default function FoodDiaryPage() {
     setFormData({
       date: new Date().toISOString().split('T')[0],
       breakfast: "",
+      breakfastWeight: "",
+      breakfastPhoto: null,
       lunch: "",
+      lunchWeight: "",
+      lunchPhoto: null,
       dinner: "",
+      dinnerWeight: "",
+      dinnerPhoto: null,
       drinks: "",
       snacks: "",
+      snacksWeight: "",
+      snacksPhoto: null,
       comments: ""
     });
 
@@ -76,6 +257,14 @@ export default function FoodDiaryPage() {
       title: "Дневник отправлен",
       description: "Ваш дневник питания успешно сохранен и отправлен специалисту.",
     });
+  };
+
+  const getMealPhoto = (entry: DiaryEntry, type: string) => {
+    return entry.mealPhotos?.find(p => p.mealType === type)?.url;
+  };
+
+  const getMealWeight = (entry: DiaryEntry, type: string) => {
+    return entry.portionWeights?.find(p => p.mealType === type)?.weight;
   };
 
   return (
@@ -130,29 +319,77 @@ export default function FoodDiaryPage() {
                         </div>
                       </CardHeader>
                       <CardContent className="p-4 grid gap-4 sm:grid-cols-2">
-                        <div className="space-y-1">
+                        <div className="space-y-2">
                           <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
                             <Sun className="h-3 w-3" /> Завтрак
                           </div>
                           <p className="text-sm">{entry.breakfast || "—"}</p>
+                          {(getMealPhoto(entry, 'breakfast') || getMealWeight(entry, 'breakfast')) && (
+                            <div className="flex gap-2 mt-1">
+                              {getMealPhoto(entry, 'breakfast') && (
+                                <img src={getMealPhoto(entry, 'breakfast')} className="h-12 w-12 rounded object-cover border" alt="Завтрак" />
+                              )}
+                              {getMealWeight(entry, 'breakfast') && (
+                                <span className="text-xs bg-slate-100 px-2 py-1 rounded self-start flex items-center gap-1">
+                                  <Scale className="h-3 w-3" /> {getMealWeight(entry, 'breakfast')}
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
-                        <div className="space-y-1">
+                        <div className="space-y-2">
                           <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
                             <Sun className="h-3 w-3" /> Обед
                           </div>
                           <p className="text-sm">{entry.lunch || "—"}</p>
+                          {(getMealPhoto(entry, 'lunch') || getMealWeight(entry, 'lunch')) && (
+                            <div className="flex gap-2 mt-1">
+                              {getMealPhoto(entry, 'lunch') && (
+                                <img src={getMealPhoto(entry, 'lunch')} className="h-12 w-12 rounded object-cover border" alt="Обед" />
+                              )}
+                              {getMealWeight(entry, 'lunch') && (
+                                <span className="text-xs bg-slate-100 px-2 py-1 rounded self-start flex items-center gap-1">
+                                  <Scale className="h-3 w-3" /> {getMealWeight(entry, 'lunch')}
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
-                        <div className="space-y-1">
+                        <div className="space-y-2">
                           <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
                             <Moon className="h-3 w-3" /> Ужин
                           </div>
                           <p className="text-sm">{entry.dinner || "—"}</p>
+                          {(getMealPhoto(entry, 'dinner') || getMealWeight(entry, 'dinner')) && (
+                            <div className="flex gap-2 mt-1">
+                              {getMealPhoto(entry, 'dinner') && (
+                                <img src={getMealPhoto(entry, 'dinner')} className="h-12 w-12 rounded object-cover border" alt="Ужин" />
+                              )}
+                              {getMealWeight(entry, 'dinner') && (
+                                <span className="text-xs bg-slate-100 px-2 py-1 rounded self-start flex items-center gap-1">
+                                  <Scale className="h-3 w-3" /> {getMealWeight(entry, 'dinner')}
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
-                        <div className="space-y-1">
+                        <div className="space-y-2">
                           <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
                             <Cookie className="h-3 w-3" /> Перекусы
                           </div>
                           <p className="text-sm">{entry.snacks || "—"}</p>
+                          {(getMealPhoto(entry, 'snacks') || getMealWeight(entry, 'snacks')) && (
+                            <div className="flex gap-2 mt-1">
+                              {getMealPhoto(entry, 'snacks') && (
+                                <img src={getMealPhoto(entry, 'snacks')} className="h-12 w-12 rounded object-cover border" alt="Перекусы" />
+                              )}
+                              {getMealWeight(entry, 'snacks') && (
+                                <span className="text-xs bg-slate-100 px-2 py-1 rounded self-start flex items-center gap-1">
+                                  <Scale className="h-3 w-3" /> {getMealWeight(entry, 'snacks')}
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
                         {(entry.drinks || entry.comments) && (
                           <div className="col-span-full border-t pt-3 mt-1 grid sm:grid-cols-2 gap-4">
@@ -220,45 +457,64 @@ export default function FoodDiaryPage() {
                   />
                 </div>
 
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="breakfast" className="flex items-center gap-2">
-                      <Sun className="h-4 w-4 text-orange-500" /> ЗАВТРАК
-                    </Label>
-                    <Textarea 
-                      id="breakfast" 
-                      placeholder="Что вы ели на завтрак?"
-                      value={formData.breakfast}
-                      onChange={(e) => setFormData({...formData, breakfast: e.target.value})}
-                      className="min-h-[80px]"
-                    />
-                  </div>
+                <div className="space-y-6">
+                  <MealInput 
+                    id="breakfast"
+                    label="ЗАВТРАК"
+                    icon={Sun}
+                    iconColor="text-orange-500"
+                    placeholder="Что вы ели на завтрак?"
+                    textValue={formData.breakfast}
+                    onTextChange={(val) => setFormData({...formData, breakfast: val})}
+                    weightValue={formData.breakfastWeight}
+                    onWeightChange={(val) => setFormData({...formData, breakfastWeight: val})}
+                    photoValue={formData.breakfastPhoto}
+                    onPhotoChange={(val) => setFormData({...formData, breakfastPhoto: val})}
+                  />
 
-                  <div className="space-y-2">
-                    <Label htmlFor="lunch" className="flex items-center gap-2">
-                      <Sun className="h-4 w-4 text-yellow-500" /> ОБЕД
-                    </Label>
-                    <Textarea 
-                      id="lunch" 
-                      placeholder="Что вы ели на обед?"
-                      value={formData.lunch}
-                      onChange={(e) => setFormData({...formData, lunch: e.target.value})}
-                      className="min-h-[80px]"
-                    />
-                  </div>
+                  <MealInput 
+                    id="lunch"
+                    label="ОБЕД"
+                    icon={Sun}
+                    iconColor="text-yellow-500"
+                    placeholder="Что вы ели на обед?"
+                    textValue={formData.lunch}
+                    onTextChange={(val) => setFormData({...formData, lunch: val})}
+                    weightValue={formData.lunchWeight}
+                    onWeightChange={(val) => setFormData({...formData, lunchWeight: val})}
+                    photoValue={formData.lunchPhoto}
+                    onPhotoChange={(val) => setFormData({...formData, lunchPhoto: val})}
+                  />
 
-                  <div className="space-y-2">
-                    <Label htmlFor="dinner" className="flex items-center gap-2">
-                      <Moon className="h-4 w-4 text-indigo-500" /> УЖИН
-                    </Label>
-                    <Textarea 
-                      id="dinner" 
-                      placeholder="Что вы ели на ужин?"
-                      value={formData.dinner}
-                      onChange={(e) => setFormData({...formData, dinner: e.target.value})}
-                      className="min-h-[80px]"
-                    />
-                  </div>
+                  <MealInput 
+                    id="dinner"
+                    label="УЖИН"
+                    icon={Moon}
+                    iconColor="text-indigo-500"
+                    placeholder="Что вы ели на ужин?"
+                    textValue={formData.dinner}
+                    onTextChange={(val) => setFormData({...formData, dinner: val})}
+                    weightValue={formData.dinnerWeight}
+                    onWeightChange={(val) => setFormData({...formData, dinnerWeight: val})}
+                    photoValue={formData.dinnerPhoto}
+                    onPhotoChange={(val) => setFormData({...formData, dinnerPhoto: val})}
+                  />
+
+                  <MealInput 
+                    id="snacks"
+                    label="ПЕРЕКУСЫ"
+                    icon={Cookie}
+                    iconColor="text-amber-600"
+                    placeholder="Были ли перекусы?"
+                    textValue={formData.snacks}
+                    onTextChange={(val) => setFormData({...formData, snacks: val})}
+                    weightValue={formData.snacksWeight}
+                    onWeightChange={(val) => setFormData({...formData, snacksWeight: val})}
+                    photoValue={formData.snacksPhoto}
+                    onPhotoChange={(val) => setFormData({...formData, snacksPhoto: val})}
+                  />
+                  
+                  <Separator />
 
                   <div className="space-y-2">
                     <Label htmlFor="drinks" className="flex items-center gap-2">
@@ -271,20 +527,6 @@ export default function FoodDiaryPage() {
                       onChange={(e) => setFormData({...formData, drinks: e.target.value})}
                     />
                   </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="snacks" className="flex items-center gap-2">
-                      <Cookie className="h-4 w-4 text-amber-600" /> ПЕРЕКУСЫ
-                    </Label>
-                    <Input 
-                      id="snacks" 
-                      placeholder="Были ли перекусы?"
-                      value={formData.snacks}
-                      onChange={(e) => setFormData({...formData, snacks: e.target.value})}
-                    />
-                  </div>
-
-                  <Separator />
 
                   <div className="space-y-2">
                     <Label htmlFor="comments">КОММЕНТАРИИ</Label>
