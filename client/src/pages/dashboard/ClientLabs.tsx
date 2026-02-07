@@ -13,14 +13,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import { useState, useEffect } from "react";
 
-// Mock data for recommended analyses
-const RECOMMENDED_ANALYSES = [
+// Initial Mock data
+const INITIAL_RECOMMENDED = [
   {
     id: 1,
     date: "06.02.2024",
     title: "Щитовидная железа (Скрининг)",
-    status: "pending", // pending, completed
+    status: "pending", 
     items: ["ТТГ", "Т4 свободный", "Анти-ТПО"],
     clinicNote: "Сдать натощак, до 10:00 утра."
   },
@@ -40,7 +41,7 @@ const UPLOADED_ANALYSES = [
     date: "15.01.2024",
     title: "Биохимия крови",
     file: "biochemistry_jan24.pdf",
-    status: "processed", // processing, processed
+    status: "processed", 
     comment: "Все показатели в норме, кроме холестерина."
   },
   {
@@ -54,6 +55,19 @@ const UPLOADED_ANALYSES = [
 ];
 
 export default function ClientLabs() {
+  const [recommendedAnalyses, setRecommendedAnalyses] = useState(INITIAL_RECOMMENDED);
+
+  useEffect(() => {
+    // Load simulation data from localStorage
+    const saved = localStorage.getItem('mock_patient_analyses');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      // Merge with initial, ensuring no duplicates by ID if logic permits, 
+      // but simpler to just append or replace. For this prototype, let's prepend.
+      setRecommendedAnalyses([...parsed, ...INITIAL_RECOMMENDED]);
+    }
+  }, []);
+
   return (
     <div className="min-h-screen bg-slate-50 font-sans pb-20">
       {/* Header */}
@@ -76,12 +90,12 @@ export default function ClientLabs() {
               Назначения врача
             </h2>
             <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20">
-              {RECOMMENDED_ANALYSES.filter(i => i.status === 'pending').length} новых
+              {recommendedAnalyses.filter(i => i.status === 'pending').length} новых
             </Badge>
           </div>
 
           <div className="grid gap-4">
-            {RECOMMENDED_ANALYSES.map(item => (
+            {recommendedAnalyses.map(item => (
               <Card key={item.id} className="border-l-4 border-l-primary">
                 <CardHeader className="pb-2">
                   <div className="flex justify-between items-start">

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { 
   Dialog, 
   DialogContent, 
@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 import { 
   Search, 
   Printer, 
@@ -40,6 +41,7 @@ export function AddAnalysisDialog({ open, onOpenChange, clientName }: AddAnalysi
   const [selectedPanels, setSelectedPanels] = useState<string[]>([]);
   const [selectedBiomarkers, setSelectedBiomarkers] = useState<number[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [note, setNote] = useState("");
 
   // Helper to toggle selection
   const togglePanel = (id: string) => {
@@ -56,18 +58,10 @@ export function AddAnalysisDialog({ open, onOpenChange, clientName }: AddAnalysi
 
   // Derived state
   const selectedPanelObjects = ANALYSIS_TEMPLATES.filter(t => selectedPanels.includes(t.id));
-  
-  // Get all biomarkers from selected panels to avoid duplicates in total if needed,
-  // or just treat them as separate line items. 
-  // Let's treat them as distinct selections for now, but maybe highlight overlaps?
-  // For simplicity, we just list what's selected.
-  
   const selectedBiomarkerObjects = BIOMARKERS_DB.filter(b => selectedBiomarkers.includes(b.id));
 
   // Calculate total price
   const panelCost = selectedPanelObjects.reduce((acc, panel) => {
-    // Sum of biomarkers in panel (assuming panel price is sum of parts for now, or could have specific price)
-    // Let's assume a discount or just sum. For now, simple sum of biomarkers in panel.
     const panelBiomarkers = BIOMARKERS_DB.filter(b => panel.biomarkers.includes(b.id));
     const cost = panelBiomarkers.reduce((sum, b) => sum + b.price, 0);
     return acc + cost;
@@ -98,20 +92,46 @@ export function AddAnalysisDialog({ open, onOpenChange, clientName }: AddAnalysi
     return groups;
   }, [filteredBiomarkers]);
 
+  const handleUploadToCabinet = () => {
+    // Generate Items List
+    const panelItems = selectedPanelObjects.map(p => p.title);
+    const biomarkerItems = selectedBiomarkerObjects.map(b => b.name);
+    const allItems = [...panelItems, ...biomarkerItems];
+    
+    // Create new analysis record
+    const newAnalysis = {
+      id: Date.now(),
+      date: new Date().toLocaleDateString("ru-RU"),
+      title: "Назначение от " + new Date().toLocaleDateString("ru-RU"),
+      status: "pending",
+      items: allItems,
+      clinicNote: note || "Сдать натощак."
+    };
+
+    // Save to localStorage to simulate backend
+    const existingData = JSON.parse(localStorage.getItem('mock_patient_analyses') || '[]');
+    localStorage.setItem('mock_patient_analyses', JSON.stringify([newAnalysis, ...existingData]));
+
+    toast({
+      title: "Загружено в личный кабинет",
+      description: `Назначение для ${clientName} успешно создано.`,
+    });
+    
+    onOpenChange(false);
+    clearSelection();
+  };
+
   const handleAction = (action: string) => {
     toast({
       title: action,
       description: `Список анализов для ${clientName} успешно обработан.`,
     });
-    // In a real app, this would trigger the actual logic
-    if (action === "Upload") {
-       // Mock upload delay
-    }
   };
 
   const clearSelection = () => {
     setSelectedPanels([]);
     setSelectedBiomarkers([]);
+    setNote("");
   };
 
   return (
@@ -270,6 +290,16 @@ export function AddAnalysisDialog({ open, onOpenChange, clientName }: AddAnalysi
                       ))}
                     </div>
                   )}
+
+                  <div className="space-y-2 pt-2">
+                    <Label className="text-xs uppercase text-muted-foreground">Комментарий для клиента</Label>
+                    <Textarea 
+                      placeholder="Например: Сдать до 10:00 натощак" 
+                      className="h-20 text-xs resize-none"
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                    />
+                  </div>
                 </div>
               )}
             </ScrollArea>
@@ -284,7 +314,7 @@ export function AddAnalysisDialog({ open, onOpenChange, clientName }: AddAnalysi
                 <Button 
                    className="w-full" 
                    disabled={totalCount === 0} 
-                   onClick={() => handleAction("Загружено в личный кабинет")}
+                   onClick={handleUploadToCabinet}
                 >
                   <UploadCloud className="mr-2 h-4 w-4" />
                   Загрузить в ЛК клиента
