@@ -60,7 +60,7 @@ export const CURRENT_SPECIALIST: User = {
   email: "elena.sokolova@clinic.ru",
   role: "specialist",
   specialization: "Эндокринолог, Нутрициолог",
-  avatar: "https://i.pravatar.cc/150?u=spec-1"
+  avatar: "https://replit.com/shared/specialist_avatar.png" // Placeholder or specific image
 };
 
 // Mock Clients

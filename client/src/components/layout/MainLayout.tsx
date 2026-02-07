@@ -83,17 +83,17 @@ export function Sidebar() {
       <Link href="/settings/profile">
         <div className="border-t p-4 cursor-pointer hover:bg-sidebar-accent/50 transition-colors">
           <div className="flex items-center gap-3 mb-4">
-            <Avatar className="h-9 w-9 border">
-              <AvatarImage src={CURRENT_SPECIALIST.avatar} />
+            <Avatar className="h-10 w-10 border shadow-sm">
+              <AvatarImage src="https://i.ibb.co/pP9X2Vp/image.png" alt="Д-р Елена Соколова" />
               <AvatarFallback>ЕС</AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">{CURRENT_SPECIALIST.name}</p>
-              <p className="text-xs text-muted-foreground truncate">{CURRENT_SPECIALIST.specialization}</p>
+              <p className="text-sm font-semibold text-slate-900 truncate">Д-р Елена Соколова</p>
+              <p className="text-[11px] text-muted-foreground truncate leading-tight">Эндокринолог, Нутрициолог</p>
             </div>
           </div>
-          <Button variant="outline" size="sm" className="w-full justify-start text-muted-foreground pointer-events-none">
-            <LogOut className="mr-2 h-4 w-4" />
+          <Button variant="outline" size="sm" className="w-full justify-start text-muted-foreground pointer-events-none h-8 text-xs">
+            <LogOut className="mr-2 h-3.5 w-3.5" />
             Выйти
           </Button>
         </div>
