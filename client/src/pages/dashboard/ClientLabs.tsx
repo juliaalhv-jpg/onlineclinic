@@ -5,7 +5,8 @@ import {
   Download, 
   CheckCircle2, 
   Clock, 
-  AlertCircle
+  AlertCircle,
+  HardDrive
 } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,17 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { useState, useEffect } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
 
 // Initial Mock data
 const INITIAL_RECOMMENDED = [
@@ -56,6 +68,8 @@ const UPLOADED_ANALYSES = [
 
 export default function ClientLabs() {
   const [recommendedAnalyses, setRecommendedAnalyses] = useState(INITIAL_RECOMMENDED);
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     // Load simulation data from localStorage
@@ -67,6 +81,29 @@ export default function ClientLabs() {
       setRecommendedAnalyses([...parsed, ...INITIAL_RECOMMENDED]);
     }
   }, []);
+
+  const handleFileUpload = () => {
+    toast({
+      title: "Файл загружен",
+      description: "Ваш анализ успешно отправлен на обработку.",
+    });
+    setIsUploadOpen(false);
+  };
+
+  const handleYandexDiskImport = () => {
+    toast({
+      title: "Импорт из Яндекс.Диск",
+      description: "Открывается окно авторизации Яндекс...",
+    });
+    // In a real app, this would redirect to OAuth
+    setTimeout(() => {
+       setIsUploadOpen(false);
+       toast({
+         title: "Успешно",
+         description: "Файл 'analizy_fevral.pdf' импортирован.",
+       });
+    }, 1500);
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans pb-20">
@@ -134,10 +171,60 @@ export default function ClientLabs() {
               <Clock className="h-5 w-5 text-slate-500" />
               История и загрузка
             </h2>
-            <Button>
-              <UploadCloud className="mr-2 h-4 w-4" />
-              Загрузить результат
-            </Button>
+            
+            <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <UploadCloud className="mr-2 h-4 w-4" />
+                  Загрузить результат
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Загрузка анализов</DialogTitle>
+                  <DialogDescription>
+                    Выберите способ загрузки файла с результатами.
+                  </DialogDescription>
+                </DialogHeader>
+                
+                <div className="grid gap-4 py-4">
+                  <div className="grid gap-2">
+                    <Label>Загрузить файл с устройства</Label>
+                    <div className="flex gap-2">
+                      <Input type="file" className="cursor-pointer" />
+                      <Button onClick={handleFileUpload}>Загрузить</Button>
+                    </div>
+                  </div>
+                  
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <span className="w-full border-t" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                      <span className="bg-background px-2 text-muted-foreground">ИЛИ</span>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-2">
+                    <Label>Импорт из облака</Label>
+                    <Button variant="outline" className="w-full justify-start h-12" onClick={handleYandexDiskImport}>
+                      <div className="h-6 w-6 mr-3 rounded bg-red-500 text-white flex items-center justify-center font-bold text-[10px]">Ya</div>
+                      <div className="flex flex-col items-start">
+                        <span className="font-medium">Яндекс.Диск</span>
+                        <span className="text-[10px] text-muted-foreground">Подключить аккаунт и выбрать файл</span>
+                      </div>
+                    </Button>
+                    <Button variant="outline" className="w-full justify-start h-12" disabled>
+                      <HardDrive className="h-5 w-5 mr-3 text-blue-500" />
+                      <div className="flex flex-col items-start">
+                        <span className="font-medium">Google Drive</span>
+                        <span className="text-[10px] text-muted-foreground">Скоро будет доступно</span>
+                      </div>
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>
 
           <Card>
