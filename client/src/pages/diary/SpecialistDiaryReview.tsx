@@ -40,8 +40,20 @@ export default function SpecialistDiaryReview() {
     const searchParam = params.get("search");
     if (searchParam) {
       setSearchTerm(searchParam);
+      
+      // If we have a search param, verify if we have matching entries and auto-expand the first one
+      const matching = entries.filter(entry => 
+        entry.clientName.toLowerCase().includes(searchParam.toLowerCase())
+      );
+      
+      if (matching.length > 0) {
+        // Auto-expand the first match (usually the most recent one if sorted)
+        const entryToExpand = matching[0];
+        setExpandedEntry(entryToExpand.id);
+        setAnalysisText(entryToExpand.specialistAnalysis || "");
+      }
     }
-  }, [location]);
+  }, [location, entries]);
 
   const filteredEntries = entries.filter(entry => 
     entry.clientName.toLowerCase().includes(searchTerm.toLowerCase())
