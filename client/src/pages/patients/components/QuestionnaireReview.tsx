@@ -96,7 +96,7 @@ export function QuestionnaireReview() {
         <h2 className="text-xl font-bold text-slate-900">Рабочая тетрадь специалиста</h2>
         
         {/* Synopsis Section */}
-        <Card className="border-t-4 border-t-[#0E8C8C]">
+        <Card className="border-t-4 border-t-[#0E8C8C]" id="synopsis-section">
           <CardHeader className="bg-slate-50/30">
             <CardTitle>Синопсис</CardTitle>
             <CardDescription>

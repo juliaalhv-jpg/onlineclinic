@@ -41,7 +41,7 @@ export default function ClientDetails() {
   const client = MOCK_CLIENTS.find(p => p.id === id) || MOCK_CLIENTS[0];
   const activeProtocol = MOCK_PROTOCOLS.find(p => p.clientId === client.id);
 
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("anketa");
 
   const [notes, setNotes] = useState([
     { id: 1, type: 'public', text: "Не забудьте принимать магний за 30 минут до сна.", date: "Сегодня, 10:00", author: "Александр Иванов" },
@@ -159,7 +159,17 @@ export default function ClientDetails() {
           </Card>
 
           <div className="flex-1 w-full min-w-0">
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <Tabs value={activeTab} onValueChange={(val) => {
+              if (val === "overview") {
+                setActiveTab("anketa");
+                setTimeout(() => {
+                  const el = document.getElementById("synopsis-section");
+                  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                }, 100);
+              } else {
+                setActiveTab(val);
+              }
+            }} className="w-full">
               <TabsList className="w-full justify-start h-12 bg-background border-b rounded-none p-0 gap-6 overflow-x-auto scrollbar-hide">
                 {["overview", "profile", "notes", "anketa", "labs", "protocols", "timeline", "chat"].map((tab) => (
                   <TabsTrigger 
@@ -176,7 +186,7 @@ export default function ClientDetails() {
                 <QuestionnaireReview />
               </TabsContent>
 
-              <TabsContent value="overview" className="mt-6 space-y-6">
+              <TabsContent value="protocols" className="mt-6 space-y-6">
                 <Card className="border-l-4 border-l-primary">
                   <CardHeader>
                     <div className="flex justify-between items-center">
