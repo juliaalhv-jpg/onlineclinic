@@ -31,6 +31,7 @@ import LifestyleRecommendations from "@/pages/references/LifestyleRecommendation
 import DietProtocols from "@/pages/references/DietProtocols";
 import KnowledgeBase from "@/pages/knowledge/KnowledgeBase";
 import ClientKnowledgeBase from "@/pages/knowledge/ClientKnowledgeBase";
+import ClientLabs from "@/pages/dashboard/ClientLabs";
 
 function Router() {
   return (
@@ -57,6 +58,7 @@ function Router() {
       <Route path="/dashboard/client/legal" component={LegalPage} />
       <Route path="/dashboard/client/diary" component={FoodDiaryPage} />
       <Route path="/dashboard/client/knowledge" component={ClientKnowledgeBase} />
+      <Route path="/dashboard/client/labs" component={ClientLabs} />
 
       <Route path="/references" component={ReferencesGrid} />
       <Route path="/references/biomarkers" component={BiomarkersReference} />

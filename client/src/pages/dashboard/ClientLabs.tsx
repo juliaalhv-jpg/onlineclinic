@@ -1,0 +1,163 @@
+import { 
+  ArrowLeft, 
+  UploadCloud, 
+  FileText, 
+  Download, 
+  CheckCircle2, 
+  Clock, 
+  AlertCircle
+} from "lucide-react";
+import { Link } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
+
+// Mock data for recommended analyses
+const RECOMMENDED_ANALYSES = [
+  {
+    id: 1,
+    date: "06.02.2024",
+    title: "Щитовидная железа (Скрининг)",
+    status: "pending", // pending, completed
+    items: ["ТТГ", "Т4 свободный", "Анти-ТПО"],
+    clinicNote: "Сдать натощак, до 10:00 утра."
+  },
+  {
+    id: 2,
+    date: "06.02.2024",
+    title: "Контроль анемии",
+    status: "pending",
+    items: ["Ферритин", "ОАК", "Железо сывороточное"],
+    clinicNote: "За 24 часа исключить интенсивные тренировки."
+  }
+];
+
+const UPLOADED_ANALYSES = [
+  {
+    id: 101,
+    date: "15.01.2024",
+    title: "Биохимия крови",
+    file: "biochemistry_jan24.pdf",
+    status: "processed", // processing, processed
+    comment: "Все показатели в норме, кроме холестерина."
+  },
+  {
+    id: 102,
+    date: "15.01.2024",
+    title: "Витамин D",
+    file: "vit_d_jan24.pdf",
+    status: "processed",
+    comment: "Дефицит восполнен."
+  }
+];
+
+export default function ClientLabs() {
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans pb-20">
+      {/* Header */}
+      <header className="sticky top-0 z-30 bg-white border-b px-4 h-16 flex items-center gap-4">
+        <Link href="/dashboard/client">
+          <Button variant="ghost" size="icon">
+            <ArrowLeft className="h-5 w-5 text-muted-foreground" />
+          </Button>
+        </Link>
+        <h1 className="text-xl font-bold">Мои анализы</h1>
+      </header>
+
+      <main className="max-w-3xl mx-auto p-4 space-y-6">
+        
+        {/* Section 1: Recommended Analyses (Assignments) */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              <FileText className="h-5 w-5 text-primary" />
+              Назначения врача
+            </h2>
+            <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20">
+              {RECOMMENDED_ANALYSES.filter(i => i.status === 'pending').length} новых
+            </Badge>
+          </div>
+
+          <div className="grid gap-4">
+            {RECOMMENDED_ANALYSES.map(item => (
+              <Card key={item.id} className="border-l-4 border-l-primary">
+                <CardHeader className="pb-2">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <div className="text-xs text-muted-foreground mb-1">Назначено: {item.date}</div>
+                      <CardTitle className="text-base">{item.title}</CardTitle>
+                    </div>
+                    <Button size="sm" variant="outline">
+                      <Download className="mr-2 h-4 w-4" />
+                      Скачать направление
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="bg-slate-50 p-3 rounded-md mb-3 text-sm">
+                    <span className="font-medium">Список показателей:</span> {item.items.join(", ")}
+                  </div>
+                  {item.clinicNote && (
+                    <div className="flex gap-2 text-xs text-amber-700 bg-amber-50 p-2 rounded border border-amber-100 items-start">
+                      <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                      <span>{item.clinicNote}</span>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
+
+        <Separator />
+
+        {/* Section 2: Uploaded / History */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              <Clock className="h-5 w-5 text-slate-500" />
+              История и загрузка
+            </h2>
+            <Button>
+              <UploadCloud className="mr-2 h-4 w-4" />
+              Загрузить результат
+            </Button>
+          </div>
+
+          <Card>
+             <CardHeader className="pb-3 border-b bg-muted/5">
+               <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Архив анализов</CardTitle>
+             </CardHeader>
+             <CardContent className="p-0">
+               <div className="divide-y">
+                 {UPLOADED_ANALYSES.map(item => (
+                   <div key={item.id} className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                     <div className="flex items-center gap-4">
+                       <div className="h-10 w-10 bg-green-50 text-green-600 rounded-full flex items-center justify-center">
+                         <CheckCircle2 className="h-5 w-5" />
+                       </div>
+                       <div>
+                         <h4 className="font-medium text-sm">{item.title}</h4>
+                         <div className="flex gap-2 text-xs text-muted-foreground">
+                           <span>{item.date}</span>
+                           <span>•</span>
+                           <span>{item.file}</span>
+                         </div>
+                       </div>
+                     </div>
+                     <Button variant="ghost" size="sm" className="text-blue-600">
+                       Смотреть
+                     </Button>
+                   </div>
+                 ))}
+               </div>
+             </CardContent>
+          </Card>
+        </section>
+
+      </main>
+    </div>
+  );
+}
