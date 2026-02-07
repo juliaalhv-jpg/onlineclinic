@@ -8,7 +8,14 @@ import {
   Plus, 
   Merge, 
   Save, 
-  Trash2 
+  Trash2,
+  FileText,
+  List,
+  Ban,
+  CheckCircle2,
+  ChefHat,
+  CalendarDays,
+  Info
 } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
@@ -19,6 +26,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { DIET_PROTOCOLS } from "@/lib/mockData";
 
@@ -62,7 +70,14 @@ export default function DietProtocols() {
   };
 
   const handleEdit = (item: any) => {
-    setEditingItem({ ...item });
+    setEditingItem({ 
+      ...item,
+      indications: item.indications || "",
+      allowedProducts: item.allowedProducts || "",
+      excludedProducts: item.excludedProducts || "",
+      menu7Days: item.menu7Days || "",
+      recipes: item.recipes || ""
+    });
   };
 
   const handleSave = () => {
@@ -150,8 +165,12 @@ export default function DietProtocols() {
                           )}
                         </div>
                       </CardHeader>
-                      <CardContent className="p-4 pt-2">
+                      <CardContent className="p-4 pt-2 space-y-3">
                         <p className="text-sm text-muted-foreground line-clamp-2">{item.description}</p>
+                        <div className="flex gap-2">
+                          {(item as any).menu7Days && <Badge variant="secondary" className="text-[10px] h-5 px-1.5"><CalendarDays className="h-3 w-3 mr-1" /> Меню</Badge>}
+                          {(item as any).recipes && <Badge variant="secondary" className="text-[10px] h-5 px-1.5"><ChefHat className="h-3 w-3 mr-1" /> Рецепты</Badge>}
+                        </div>
                       </CardContent>
                     </Card>
                   ))}
@@ -162,25 +181,97 @@ export default function DietProtocols() {
         </ScrollArea>
       </div>
 
-      {/* Edit Dialog */}
+      {/* Detail/Edit Dialog */}
       <Dialog open={!!editingItem} onOpenChange={(open) => !open && setEditingItem(null)}>
-        <DialogContent>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Редактирование рациона</DialogTitle>
           </DialogHeader>
           {editingItem && (
             <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label>Название</Label>
-                <Input value={editingItem.name} onChange={(e) => setEditingItem({...editingItem, name: e.target.value})} />
-              </div>
-              <div className="space-y-2">
-                <Label>Описание</Label>
-                <Textarea 
-                  value={editingItem.description} 
-                  onChange={(e) => setEditingItem({...editingItem, description: e.target.value})} 
-                  className="h-32"
-                />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="col-span-1 space-y-4">
+                  <div className="space-y-2">
+                    <Label>Название</Label>
+                    <Input value={editingItem.name} onChange={(e) => setEditingItem({...editingItem, name: e.target.value})} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Краткое описание</Label>
+                    <Textarea 
+                      value={editingItem.description} 
+                      onChange={(e) => setEditingItem({...editingItem, description: e.target.value})} 
+                      className="h-32"
+                    />
+                  </div>
+                </div>
+
+                <div className="col-span-1 md:col-span-2">
+                  <Tabs defaultValue="info">
+                    <TabsList className="w-full justify-start overflow-x-auto">
+                      <TabsTrigger value="info"><Info className="h-4 w-4 mr-2" /> Описание и показания</TabsTrigger>
+                      <TabsTrigger value="products"><List className="h-4 w-4 mr-2" /> Продукты</TabsTrigger>
+                      <TabsTrigger value="menu"><CalendarDays className="h-4 w-4 mr-2" /> Меню</TabsTrigger>
+                      <TabsTrigger value="recipes"><ChefHat className="h-4 w-4 mr-2" /> Рецепты</TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="info" className="space-y-4 mt-4">
+                      <div className="space-y-2">
+                        <Label>Показания к применению</Label>
+                        <Textarea 
+                          value={editingItem.indications} 
+                          onChange={(e) => setEditingItem({...editingItem, indications: e.target.value})} 
+                          className="min-h-[200px]"
+                          placeholder="Опишите состояния, при которых рекомендуется этот рацион..."
+                        />
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="products" className="space-y-4 mt-4">
+                      <div className="space-y-2">
+                        <Label className="text-emerald-600 flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /> Разрешенные продукты</Label>
+                        <Textarea 
+                          value={editingItem.allowedProducts} 
+                          onChange={(e) => setEditingItem({...editingItem, allowedProducts: e.target.value})} 
+                          className="min-h-[150px] bg-emerald-50/30 border-emerald-100 focus-visible:ring-emerald-500"
+                          placeholder="Список разрешенных продуктов..."
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-rose-600 flex items-center gap-2"><Ban className="h-4 w-4" /> Запрещенные продукты</Label>
+                        <Textarea 
+                          value={editingItem.excludedProducts} 
+                          onChange={(e) => setEditingItem({...editingItem, excludedProducts: e.target.value})} 
+                          className="min-h-[150px] bg-rose-50/30 border-rose-100 focus-visible:ring-rose-500"
+                          placeholder="Список исключенных продуктов..."
+                        />
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="menu" className="space-y-4 mt-4">
+                      <div className="space-y-2">
+                        <Label>Примерное меню на 7 дней</Label>
+                        <Textarea 
+                          value={editingItem.menu7Days} 
+                          onChange={(e) => setEditingItem({...editingItem, menu7Days: e.target.value})} 
+                          className="min-h-[300px] font-mono text-sm"
+                          placeholder="Понедельник: ...&#10;Вторник: ..."
+                        />
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="recipes" className="space-y-4 mt-4">
+                      <div className="space-y-2">
+                        <Label>Рецепты блюд</Label>
+                        <Textarea 
+                          value={editingItem.recipes} 
+                          onChange={(e) => setEditingItem({...editingItem, recipes: e.target.value})} 
+                          className="min-h-[300px]"
+                          placeholder="Описание рецептов и способов приготовления..."
+                        />
+                      </div>
+                    </TabsContent>
+                  </Tabs>
+                </div>
               </div>
             </div>
           )}
