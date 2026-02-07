@@ -15,7 +15,9 @@ import {
   ChevronDown,
   ChevronUp,
   ClipboardList,
-  ChevronRight
+  ChevronRight,
+  Scale,
+  Image as ImageIcon
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +32,7 @@ import { format } from "date-fns";
 import { ru } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 
 export default function SpecialistDiaryReview() {
   const { toast } = useToast();
@@ -132,6 +135,14 @@ export default function SpecialistDiaryReview() {
     });
   };
 
+  const getMealPhoto = (entry: DiaryEntry, type: string) => {
+    return entry.mealPhotos?.find(p => p.mealType === type)?.url;
+  };
+
+  const getMealWeight = (entry: DiaryEntry, type: string) => {
+    return entry.portionWeights?.find(p => p.mealType === type)?.weight;
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -232,8 +243,29 @@ export default function SpecialistDiaryReview() {
                 <div className="space-y-6">
                   {/* Breakfast */}
                   <div className="space-y-2">
-                    <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-                      <Sun className="h-4 w-4 text-orange-400" /> Завтрак
+                    <div className="flex items-center justify-between">
+                      <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                        <Sun className="h-4 w-4 text-orange-400" /> Завтрак
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {getMealWeight(selectedEntry, 'breakfast') && (
+                          <Badge variant="secondary" className="text-[10px] h-5 gap-1">
+                            <Scale className="h-3 w-3" /> {getMealWeight(selectedEntry, 'breakfast')}
+                          </Badge>
+                        )}
+                        {getMealPhoto(selectedEntry, 'breakfast') && (
+                          <Dialog>
+                            <DialogTrigger>
+                              <Badge variant="secondary" className="text-[10px] h-5 gap-1 cursor-pointer hover:bg-slate-200">
+                                <ImageIcon className="h-3 w-3" /> Фото
+                              </Badge>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-2xl p-0 overflow-hidden">
+                              <img src={getMealPhoto(selectedEntry, 'breakfast')} alt="Завтрак" className="w-full h-auto" />
+                            </DialogContent>
+                          </Dialog>
+                        )}
+                      </div>
                     </div>
                     <div className="bg-slate-50 border rounded-md p-3 text-sm text-slate-700 min-h-[44px] flex items-center">
                       {selectedEntry.breakfast || "—"}
@@ -242,8 +274,29 @@ export default function SpecialistDiaryReview() {
 
                   {/* Lunch */}
                   <div className="space-y-2">
-                    <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-                      <Sun className="h-4 w-4 text-yellow-500" /> Обед
+                    <div className="flex items-center justify-between">
+                      <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                        <Sun className="h-4 w-4 text-yellow-500" /> Обед
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {getMealWeight(selectedEntry, 'lunch') && (
+                          <Badge variant="secondary" className="text-[10px] h-5 gap-1">
+                            <Scale className="h-3 w-3" /> {getMealWeight(selectedEntry, 'lunch')}
+                          </Badge>
+                        )}
+                        {getMealPhoto(selectedEntry, 'lunch') && (
+                          <Dialog>
+                            <DialogTrigger>
+                              <Badge variant="secondary" className="text-[10px] h-5 gap-1 cursor-pointer hover:bg-slate-200">
+                                <ImageIcon className="h-3 w-3" /> Фото
+                              </Badge>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-2xl p-0 overflow-hidden">
+                              <img src={getMealPhoto(selectedEntry, 'lunch')} alt="Обед" className="w-full h-auto" />
+                            </DialogContent>
+                          </Dialog>
+                        )}
+                      </div>
                     </div>
                     <div className="bg-slate-50 border rounded-md p-3 text-sm text-slate-700 min-h-[44px] flex items-center">
                       {selectedEntry.lunch || "—"}
@@ -252,8 +305,29 @@ export default function SpecialistDiaryReview() {
 
                   {/* Dinner */}
                   <div className="space-y-2">
-                    <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-                      <Moon className="h-4 w-4 text-indigo-500" /> Ужин
+                    <div className="flex items-center justify-between">
+                      <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                        <Moon className="h-4 w-4 text-indigo-500" /> Ужин
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {getMealWeight(selectedEntry, 'dinner') && (
+                          <Badge variant="secondary" className="text-[10px] h-5 gap-1">
+                            <Scale className="h-3 w-3" /> {getMealWeight(selectedEntry, 'dinner')}
+                          </Badge>
+                        )}
+                        {getMealPhoto(selectedEntry, 'dinner') && (
+                          <Dialog>
+                            <DialogTrigger>
+                              <Badge variant="secondary" className="text-[10px] h-5 gap-1 cursor-pointer hover:bg-slate-200">
+                                <ImageIcon className="h-3 w-3" /> Фото
+                              </Badge>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-2xl p-0 overflow-hidden">
+                              <img src={getMealPhoto(selectedEntry, 'dinner')} alt="Ужин" className="w-full h-auto" />
+                            </DialogContent>
+                          </Dialog>
+                        )}
+                      </div>
                     </div>
                     <div className="bg-slate-50 border rounded-md p-3 text-sm text-slate-700 min-h-[44px] flex items-center">
                       {selectedEntry.dinner || "—"}
@@ -262,8 +336,29 @@ export default function SpecialistDiaryReview() {
 
                   {/* Snacks */}
                   <div className="space-y-2">
-                    <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-                      <Cookie className="h-4 w-4 text-amber-600" /> Перекусы
+                    <div className="flex items-center justify-between">
+                      <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                        <Cookie className="h-4 w-4 text-amber-600" /> Перекусы
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {getMealWeight(selectedEntry, 'snacks') && (
+                          <Badge variant="secondary" className="text-[10px] h-5 gap-1">
+                            <Scale className="h-3 w-3" /> {getMealWeight(selectedEntry, 'snacks')}
+                          </Badge>
+                        )}
+                        {getMealPhoto(selectedEntry, 'snacks') && (
+                          <Dialog>
+                            <DialogTrigger>
+                              <Badge variant="secondary" className="text-[10px] h-5 gap-1 cursor-pointer hover:bg-slate-200">
+                                <ImageIcon className="h-3 w-3" /> Фото
+                              </Badge>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-2xl p-0 overflow-hidden">
+                              <img src={getMealPhoto(selectedEntry, 'snacks')} alt="Перекусы" className="w-full h-auto" />
+                            </DialogContent>
+                          </Dialog>
+                        )}
+                      </div>
                     </div>
                     <div className="bg-slate-50 border rounded-md p-3 text-sm text-slate-700 min-h-[44px] flex items-center">
                       {selectedEntry.snacks || "—"}
