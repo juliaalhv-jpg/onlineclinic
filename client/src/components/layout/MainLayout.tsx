@@ -67,34 +67,37 @@ export function Sidebar() {
           <div className="text-xs font-semibold text-muted-foreground mb-2 px-3 uppercase tracking-wider">
             Инструменты
           </div>
-          <Link href="/settings">
-            <a className="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground">
+          <Link href="/settings/profile">
+            <a className={cn(
+              "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors",
+              location === "/settings/profile" ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm" : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
+            )}>
               <Settings className="h-4 w-4" />
-              Настройки
+              Профиль и настройки
             </a>
           </Link>
         </div>
       </nav>
 
       {/* User Profile */}
-      <div className="border-t p-4">
-        <div className="flex items-center gap-3 mb-4">
-          <Avatar className="h-9 w-9 border">
-            <AvatarImage src={CURRENT_SPECIALIST.avatar} />
-            <AvatarFallback>ЕС</AvatarFallback>
-          </Avatar>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate">{CURRENT_SPECIALIST.name}</p>
-            <p className="text-xs text-muted-foreground truncate">{CURRENT_SPECIALIST.specialization}</p>
+      <Link href="/settings/profile">
+        <div className="border-t p-4 cursor-pointer hover:bg-sidebar-accent/50 transition-colors">
+          <div className="flex items-center gap-3 mb-4">
+            <Avatar className="h-9 w-9 border">
+              <AvatarImage src={CURRENT_SPECIALIST.avatar} />
+              <AvatarFallback>ЕС</AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium truncate">{CURRENT_SPECIALIST.name}</p>
+              <p className="text-xs text-muted-foreground truncate">{CURRENT_SPECIALIST.specialization}</p>
+            </div>
           </div>
-        </div>
-        <Button variant="outline" size="sm" className="w-full justify-start text-muted-foreground" asChild>
-          <Link href="/">
+          <Button variant="outline" size="sm" className="w-full justify-start text-muted-foreground pointer-events-none">
             <LogOut className="mr-2 h-4 w-4" />
             Выйти
-          </Link>
-        </Button>
-      </div>
+          </Button>
+        </div>
+      </Link>
     </aside>
   );
 }
