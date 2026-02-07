@@ -19,7 +19,8 @@ import { Button } from "@/components/ui/button";
 import { CURRENT_SPECIALIST } from "@/lib/mockData";
 
 const NAVIGATION_ITEMS = [
-  { icon: LayoutDashboard, label: "Дашборд", href: "/dashboard" },
+  { icon: LayoutDashboard, label: "Рабочий стол", href: "/dashboard" },
+  { icon: BarChart, label: "CRM", href: "/crm" },
   { icon: Users, label: "Клиенты", href: "/patients" },
   { icon: FileText, label: "Анализы", href: "/labs" },
   { icon: ClipboardList, label: "Протоколы", href: "/protocols" },
