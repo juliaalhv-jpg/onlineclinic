@@ -9,7 +9,8 @@ import {
   Clock,
   ClipboardList,
   ShieldCheck,
-  Utensils
+  Utensils,
+  BookOpen
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -17,12 +18,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { MOCK_PROTOCOLS, MOCK_CLIENTS } from "@/lib/mockData";
+import { MOCK_PROTOCOLS, MOCK_CLIENTS, MOCK_LESSONS } from "@/lib/mockData";
 
 export default function ClientDashboard() {
   const [location, setLocation] = useLocation();
   const client = MOCK_CLIENTS[0];
   const protocol = MOCK_PROTOCOLS.find(p => p.clientId === client.id);
+  
+  const accessibleLessons = MOCK_LESSONS.filter(l => 
+    client.accessibleLessons?.includes(l.id)
+  );
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans">
@@ -97,6 +102,66 @@ export default function ClientDashboard() {
           <Card className="hover:shadow-md cursor-pointer transition-all" onClick={() => setLocation("/dashboard/client/diary")}><CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2"><div className="h-10 w-10 bg-orange-50 text-orange-600 rounded-full flex items-center justify-center"><Utensils className="h-5 w-5" /></div><span className="font-medium text-sm text-center">Дневник питания</span></CardContent></Card>
           <Card className="hover:shadow-md cursor-pointer transition-all"><CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2"><div className="h-10 w-10 bg-purple-50 text-purple-600 rounded-full flex items-center justify-center"><MessageCircle className="h-5 w-5" /></div><span className="font-medium text-sm text-center">Чат</span></CardContent></Card>
           <Card className="hover:shadow-md cursor-pointer transition-all md:hidden" onClick={() => setLocation("/dashboard/client/legal")}><CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2"><div className="h-10 w-10 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center"><ShieldCheck className="h-5 w-5" /></div><span className="font-medium text-sm text-center">Документы</span></CardContent></Card>
+          
+          {/* Lessons Card (Hidden on mobile grid since it's shown in list, but visible here for consistency if needed or use separate section) */}
+           <Card className="hidden md:flex hover:shadow-md cursor-pointer transition-all flex-col justify-center" onClick={() => setLocation("/dashboard/client/knowledge")}>
+            <CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2">
+              <div className="h-10 w-10 bg-cyan-50 text-cyan-600 rounded-full flex items-center justify-center">
+                <BookOpen className="h-5 w-5" />
+              </div>
+              <span className="font-medium text-sm text-center">База знаний</span>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Lessons Section (Full Width next to Chat in desktop view - requested layout change) */}
+        <div className="flex flex-col md:flex-row gap-4">
+           {/* Chat (Placeholder for now, taking 1/3) */}
+           <Card className="flex-1 md:w-1/3">
+             <CardHeader className="pb-2">
+               <CardTitle className="text-lg flex items-center gap-2">
+                 <MessageCircle className="h-5 w-5" /> Чат со специалистом
+               </CardTitle>
+             </CardHeader>
+             <CardContent className="h-48 flex items-center justify-center bg-muted/5 rounded-lg m-4 mt-0 border border-dashed text-muted-foreground text-sm">
+                Нет новых сообщений
+             </CardContent>
+           </Card>
+
+           {/* Accessible Lessons */}
+           <Card className="flex-[2] flex flex-col">
+             <CardHeader className="pb-2">
+               <CardTitle className="text-lg flex items-center gap-2">
+                 <BookOpen className="h-5 w-5" /> Мои уроки
+               </CardTitle>
+             </CardHeader>
+             <CardContent className="flex-1">
+               {accessibleLessons.length > 0 ? (
+                 <div className="grid gap-3">
+                   {accessibleLessons.map(lesson => (
+                     <div key={lesson.id} className="flex items-center justify-between p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors cursor-pointer group">
+                       <div className="flex items-center gap-3">
+                         <div className="h-8 w-8 rounded-full bg-cyan-100 text-cyan-700 flex items-center justify-center shrink-0">
+                           <BookOpen className="h-4 w-4" />
+                         </div>
+                         <div>
+                           <p className="font-medium text-sm group-hover:text-primary transition-colors">{lesson.title}</p>
+                           <p className="text-xs text-muted-foreground">{lesson.category}</p>
+                         </div>
+                       </div>
+                       <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+                         <ChevronRight className="h-4 w-4" />
+                       </Button>
+                     </div>
+                   ))}
+                 </div>
+               ) : (
+                 <div className="h-full flex flex-col items-center justify-center text-muted-foreground text-sm p-4">
+                   <p>У вас пока нет доступных уроков.</p>
+                 </div>
+               )}
+             </CardContent>
+           </Card>
         </div>
 
         <div className="space-y-3">

@@ -170,7 +170,8 @@ export const MOCK_CLIENTS: Client[] = [
     lastVisit: "2024-02-01",
     compliance: 85,
     diagnosis: ["Инсулинорезистентность", "Дефицит Витамина D"],
-    avatar: "https://i.pravatar.cc/150?u=pat-1"
+    avatar: "https://i.pravatar.cc/150?u=pat-1",
+    accessibleLessons: ["kb-1"]
   },
   {
     id: "pat-2",
