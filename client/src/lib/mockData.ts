@@ -221,3 +221,21 @@ export const DASHBOARD_STATS = {
   pendingAnalyses: 5,
   lowCompliance: 2
 };
+
+export const LIBRARY_ITEMS = [
+  { id: 'l1', type: 'supplement', name: 'Vitamin D3', category: 'Витамины', defaultDosage: '2000 ME' },
+  { id: 'l2', type: 'supplement', name: 'Omega-3', category: 'Жирные кислоты', defaultDosage: '1000 мг' },
+  { id: 'l3', type: 'supplement', name: 'Magnesium Glycinate', category: 'Минералы', defaultDosage: '400 мг' },
+  { id: 'l4', type: 'supplement', name: 'Zinc Picolinate', category: 'Минералы', defaultDosage: '25 мг' },
+  { id: 'l5', type: 'diet', name: 'Безглютеновая диета', category: 'Диета' },
+  { id: 'l6', type: 'diet', name: 'LCHF', category: 'Диета' },
+  { id: 'l7', type: 'lifestyle', name: 'Сон 8 часов', category: 'Режим' },
+  { id: 'l8', type: 'lifestyle', name: 'Утренняя зарядка', category: 'Активность' },
+];
+
+export const MOCK_LIFESTYLE_RECOMMENDATIONS = [
+  { id: 'ls1', title: 'Гигиена сна', category: 'Сон', description: 'Отход ко сну до 23:00, исключить гаджеты за час до сна.' },
+  { id: 'ls2', title: 'Водный режим', category: 'Питание', description: '30 мл воды на 1 кг веса в течение дня.' },
+  { id: 'ls3', title: 'Контрастный душ', category: 'Общее', description: 'Утром, заканчивать холодной водой.' },
+  { id: 'ls4', title: 'Медитация', category: 'Стресс-менеджмент', description: '10 минут утром или перед сном.' },
+];
