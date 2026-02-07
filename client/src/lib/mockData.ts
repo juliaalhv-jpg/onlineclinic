@@ -113,6 +113,9 @@ export interface DiaryEntry {
   createdAt: Date;
   specialistAnalysis?: string;
   aiAnalysis?: string;
+  // New fields
+  mealPhotos?: { mealType: string, url: string }[];
+  portionWeights?: { mealType: string, weight: string }[];
 }
 
 export const MOCK_DIARY_ENTRIES: DiaryEntry[] = [
@@ -129,7 +132,12 @@ export const MOCK_DIARY_ENTRIES: DiaryEntry[] = [
     comments: "Чувствовала себя хорошо, энергии достаточно",
     createdAt: new Date("2024-02-05T10:00:00"),
     specialistAnalysis: "Хороший баланс белков и овощей. Стоит добавить немного больше сложных углеводов в обед.",
-    aiAnalysis: "Рацион сбалансирован. Примерная калорийность: 1800 ккал. Б/Ж/У: 30%/30%/40%. Достаточное количество клетчатки."
+    aiAnalysis: "Рацион сбалансирован. Примерная калорийность: 1800 ккал. Б/Ж/У: 30%/30%/40%. Достаточное количество клетчатки.",
+    mealPhotos: [],
+    portionWeights: [
+      { mealType: 'breakfast', weight: '250 г' },
+      { mealType: 'lunch', weight: '400 г' }
+    ]
   },
   {
     id: "2",
@@ -142,7 +150,11 @@ export const MOCK_DIARY_ENTRIES: DiaryEntry[] = [
     drinks: "Вода 0.5л, сок",
     snacks: "Шоколадный батончик",
     comments: "Тяжесть после обеда",
-    createdAt: new Date("2024-02-06T14:30:00")
+    createdAt: new Date("2024-02-06T14:30:00"),
+    mealPhotos: [
+        { mealType: 'lunch', url: 'https://images.unsplash.com/photo-1612874742237-6526221588e3?q=80&w=200&auto=format&fit=crop' }
+    ],
+    portionWeights: []
   }
 ];
 
