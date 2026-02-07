@@ -315,30 +315,73 @@ export default function FinalProtocolReport() {
               <h2 className="text-2xl font-bold text-[#0E8C8C] border-b-2 border-[#0E8C8C]/20 pb-2 mb-6 uppercase tracking-wide flex items-center gap-3">
                 <Leaf className="h-6 w-6" /> 11. Стиль жизни (Lifestyle)
               </h2>
-              <div className="grid md:grid-cols-2 gap-6">
+              
+              <div className="space-y-6">
                 <Card>
-                  <CardContent className="pt-6">
-                    <h3 className="font-bold mb-2">Сон и восстановление</h3>
-                    <p className="text-sm text-slate-600">[Рекомендации по сну...]</p>
-                  </CardContent>
+                   <CardHeader className="bg-slate-50 border-b py-3">
+                     <CardTitle className="text-base font-bold text-[#0E8C8C]">Критерии здорового питания</CardTitle>
+                   </CardHeader>
+                   <CardContent className="p-0">
+                     <textarea 
+                       className="w-full min-h-[150px] p-4 text-sm text-slate-700 resize-y focus:outline-none border-0 font-sans"
+                       defaultValue={`1. Употреблять с каждой едой продукты с высоким содержанием нутриентов в пересчете на калории. Выбирайте себе пищу с низкой удельной калорийной плотностью и с высокой плотностью нутриентов (клетчатка, витамины, антиоксиданты, макро- и микроэлементы). ПолноЦЕННОЕ, здоровое питание с учетом МАКРО и МИКРОнутриентов, с хорошими дозами овощей, зелени, клетчатки и т.д., но без переедания, без «пустых» (сладости, мучное) и «скрытых» калорий (соусы, кофе из старбакса), без трансжиров.
+
+2. Снизить употребление «токсичных» продуктов, которые будут усиливать продукцию свободных радикалов, вызывать гликацию коллагена, способствовать тому, что ваша «биохимия» продолжает голодать и нарастает клеточная интоксикация.`}
+                     />
+                   </CardContent>
                 </Card>
+
                 <Card>
-                  <CardContent className="pt-6">
-                    <h3 className="font-bold mb-2">Физическая активность</h3>
-                    <p className="text-sm text-slate-600">[Рекомендации по спорту...]</p>
-                  </CardContent>
+                   <CardHeader className="bg-slate-50 border-b py-3">
+                     <CardTitle className="text-base font-bold text-[#0E8C8C]">Элиминационная стратегия</CardTitle>
+                   </CardHeader>
+                   <CardContent className="p-0">
+                     <textarea 
+                       className="w-full min-h-[200px] p-4 text-sm text-slate-700 resize-y focus:outline-none border-0 font-sans"
+                       defaultValue={`Исключение ПРОвоспалительной группы продуктов: глютена и животной молочной продукции. Минимум на 6-9 недель, а затем добавлять по одному продукту в 5-7 дней, отслеживая реакции.
+
+Симптомы для отслеживания:
+- Стул, газообразование, состояние ЖКТ
+- Уровень энергии, сон, концентрация, настроение
+- Пульс, головные боли, одышка
+- Стекание слизи по задней стенке глотки, звон в ушах
+- Кожные реакции (зуд), боли в спине
+
+Состояние кишечника многих из нас таково, что молочные и глютеновые белки не расщепляются до конца. Переформировать свои зависимости и привычки занимает 40 дней.`}
+                     />
+                   </CardContent>
                 </Card>
+
                 <Card>
-                  <CardContent className="pt-6">
-                    <h3 className="font-bold mb-2">Стресс-менеджмент</h3>
-                    <p className="text-sm text-slate-600">[Практики расслабления...]</p>
-                  </CardContent>
+                   <CardHeader className="bg-slate-50 border-b py-3">
+                     <CardTitle className="text-base font-bold text-[#0E8C8C]">Пищевые непереносимости (IgG4)</CardTitle>
+                   </CardHeader>
+                   <CardContent className="p-0">
+                     <textarea 
+                       className="w-full min-h-[150px] p-4 text-sm text-slate-700 resize-y focus:outline-none border-0 font-sans"
+                       defaultValue={`Рекомендация для более точного рациона: сделать анализ для определения ПИЩЕВЫХ НЕПЕРЕНОСИМОСТЕЙ IgG4 (не путать с IgE аллергией).
+
+Это реакции замедленного типа (1-14 дней после приема триггера). Последствия таких реакций держатся от 2 недель до 6 мес. Проявляются неочевидными симптомами:
+- Атаксия, головокружение, панические атаки
+- Недержание мочи, судороги, агрессия/раздражительность
+- Мигрени, ларингиты, хроническая заложенность носа
+- "Красные глаза", воспаление суставов`}
+                     />
+                   </CardContent>
                 </Card>
+
                 <Card>
-                  <CardContent className="pt-6">
-                    <h3 className="font-bold mb-2">Окружающая среда</h3>
-                    <p className="text-sm text-slate-600">[Экология дома...]</p>
-                  </CardContent>
+                   <CardHeader className="bg-slate-50 border-b py-3">
+                     <CardTitle className="text-base font-bold text-[#0E8C8C]">Домашний тест (Пульс)</CardTitle>
+                   </CardHeader>
+                   <CardContent className="p-0">
+                     <textarea 
+                       className="w-full min-h-[100px] p-4 text-sm text-slate-700 resize-y focus:outline-none border-0 font-sans"
+                       defaultValue={`Измерьте пульс перед едой, затем через 30, 60 мин и 2 часа после еды.
+
+Если результат превышает пульс перед едой на 7-10 и более ударов — это означает высокую чувствительность к съеденному продукту (воспалительная реакция кишечника и выброс стресс-гормонов надпочечниками).`}
+                     />
+                   </CardContent>
                 </Card>
               </div>
             </section>
