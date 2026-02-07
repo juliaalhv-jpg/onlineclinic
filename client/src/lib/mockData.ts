@@ -11,6 +11,35 @@ export interface User {
   specialization?: string; // For specialists
 }
 
+export interface KnowledgeBaseLesson {
+  id: string;
+  title: string;
+  videoUrl?: string;
+  audioUrl?: string;
+  files?: { name: string; url: string }[];
+  content: string; // HTML/Markdown description
+  category: string;
+}
+
+export const MOCK_LESSONS: KnowledgeBaseLesson[] = [
+  {
+    id: "kb-1",
+    title: "Урок 1. Основы сбалансированного питания",
+    category: "Питание",
+    videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", // Placeholder
+    content: "В этом уроке мы разберем базовые принципы построения рациона...",
+    files: [
+      { name: "Памятка по белкам.pdf", url: "#" }
+    ]
+  },
+  {
+    id: "kb-2",
+    title: "Урок 2. Гигиена сна и циркадные ритмы",
+    category: "Образ жизни",
+    content: "Почему важно ложиться спать сегодня, а просыпаться завтра...",
+  }
+];
+
 export interface Client {
   id: string;
   fullName: string;
@@ -24,6 +53,7 @@ export interface Client {
   compliance: number; // 0-100
   diagnosis: string[];
   avatar?: string;
+  accessibleLessons?: string[]; // IDs of lessons accessible to this client
 }
 
 export interface Protocol {

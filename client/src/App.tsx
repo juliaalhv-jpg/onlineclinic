@@ -28,6 +28,7 @@ import LabDetails from "@/pages/labs/LabDetails";
 import BiomarkersReference from "@/pages/references/Biomarkers";
 import LabPanels from "@/pages/references/LabPanels";
 import LifestyleRecommendations from "@/pages/references/LifestyleRecommendations";
+import KnowledgeBase from "@/pages/knowledge/KnowledgeBase";
 
 function Router() {
   return (
@@ -45,6 +46,7 @@ function Router() {
       <Route path="/patients" component={ClientsList} />
       <Route path="/patients/:id" component={ClientDetails} />
       <Route path="/protocols" component={ProtocolBuilder} />
+      <Route path="/knowledge" component={KnowledgeBase} />
       
       {/* Client Routes */}
       <Route path="/dashboard/client" component={ClientDashboard} />

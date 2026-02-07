@@ -27,10 +27,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
-import { MOCK_CLIENTS, MOCK_PROTOCOLS } from "@/lib/mockData";
+import { MOCK_CLIENTS, MOCK_PROTOCOLS, MOCK_LESSONS } from "@/lib/mockData";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
+import { Switch } from "@/components/ui/switch";
 
 import { QuestionnaireReview } from "./components/QuestionnaireReview";
 
@@ -42,6 +43,7 @@ export default function ClientDetails() {
   const activeProtocol = MOCK_PROTOCOLS.find(p => p.clientId === client.id);
 
   const [activeTab, setActiveTab] = useState("anketa");
+  const [accessibleLessons, setAccessibleLessons] = useState<string[]>(client.accessibleLessons || []);
 
   const [notes, setNotes] = useState([
     { id: 1, type: 'public', text: "Не забудьте принимать магний за 30 минут до сна.", date: "Сегодня, 10:00", author: "Александр Иванов" },
@@ -50,23 +52,6 @@ export default function ClientDetails() {
   const [isAddingNote, setIsAddingNote] = useState(false);
   const [newNoteText, setNewNoteText] = useState("");
   const [newNoteType, setNewNoteType] = useState('public');
-
-  const handleAction = (label: string, route?: string) => {
-    if (label === "Анкета") {
-      setActiveTab("anketa");
-      // Scroll to tabs if needed, or just let the tab switch happen
-      return;
-    }
-
-    if (route) {
-      setLocation(route);
-    } else {
-      toast({
-        title: "Действие: " + label,
-        description: "Функционал в разработке для данного прототипа.",
-      });
-    }
-  };
 
   const handleAddNote = () => {
     if (!newNoteText.trim()) return;
@@ -81,6 +66,37 @@ export default function ClientDetails() {
     setNewNoteText("");
     setIsAddingNote(false);
     toast({ title: "Заметка добавлена" });
+  };
+
+  const handleAction = (label: string, route?: string) => {
+    if (label === "Анкета") {
+      setActiveTab("anketa");
+      // Scroll to tabs if needed, or just let the tab switch happen
+      return;
+    }
+
+    if (label === "Урок") {
+      setActiveTab("knowledge");
+      return;
+    }
+
+    if (route) {
+      setLocation(route);
+    } else {
+      toast({
+        title: "Действие: " + label,
+        description: "Функционал в разработке для данного прототипа.",
+      });
+    }
+  };
+
+  const handleToggleLesson = (lessonId: string) => {
+    setAccessibleLessons(prev => 
+      prev.includes(lessonId) 
+        ? prev.filter(id => id !== lessonId) 
+        : [...prev, lessonId]
+    );
+    toast({ title: "Доступ обновлен" });
   };
 
   return (
@@ -171,16 +187,59 @@ export default function ClientDetails() {
               }
             }} className="w-full">
               <TabsList className="w-full justify-start h-12 bg-background border-b rounded-none p-0 gap-6 overflow-x-auto scrollbar-hide">
-                {["overview", "profile", "notes", "anketa", "labs", "protocols", "timeline", "chat"].map((tab) => (
+                {["overview", "profile", "notes", "anketa", "labs", "protocols", "knowledge", "timeline", "chat"].map((tab) => (
                   <TabsTrigger 
                     key={tab}
                     value={tab} 
                     className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary px-0 py-3 uppercase text-[10px] font-bold tracking-wider"
                   >
-                    {tab === 'overview' ? 'Синопсис' : tab === 'profile' ? 'Профиль' : tab === 'notes' ? 'Примечания' : tab === 'anketa' ? 'Анкета' : tab === 'labs' ? 'Анализы' : tab === 'protocols' ? 'Протоколы' : tab === 'timeline' ? 'Таймлайн' : 'Чат'}
+                    {tab === 'overview' ? 'Синопсис' : tab === 'profile' ? 'Профиль' : tab === 'notes' ? 'Примечания' : tab === 'anketa' ? 'Анкета' : tab === 'labs' ? 'Анализы' : tab === 'protocols' ? 'Протоколы' : tab === 'knowledge' ? 'База знаний' : tab === 'timeline' ? 'Таймлайн' : 'Чат'}
                   </TabsTrigger>
                 ))}
               </TabsList>
+
+              <TabsContent value="knowledge" className="mt-6 space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Доступ к базе знаний</CardTitle>
+                    <CardDescription>Отметьте уроки, которые должны быть доступны клиенту в личном кабинете.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid gap-4">
+                      {MOCK_LESSONS.map((lesson) => {
+                        const hasAccess = accessibleLessons.includes(lesson.id);
+                        return (
+                          <div key={lesson.id} className="flex items-center justify-between p-4 rounded-lg border bg-card">
+                            <div className="flex items-center gap-4">
+                              <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${hasAccess ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                                <BookOpen className="h-5 w-5" />
+                              </div>
+                              <div>
+                                <h4 className="font-medium text-sm">{lesson.title}</h4>
+                                <div className="flex items-center gap-2 mt-1">
+                                  <Badge variant="outline" className="text-[10px]">{lesson.category}</Badge>
+                                  {lesson.videoUrl && <Badge variant="secondary" className="text-[10px] flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Видео</Badge>}
+                                </div>
+                              </div>
+                            </div>
+                            <Switch 
+                              checked={hasAccess}
+                              onCheckedChange={() => handleToggleLesson(lesson.id)}
+                            />
+                          </div>
+                        );
+                      })}
+                      
+                      {MOCK_LESSONS.length === 0 && (
+                        <div className="text-center py-12 text-muted-foreground">
+                          <p>База знаний пуста. Добавьте уроки в разделе "База знаний".</p>
+                          <Button variant="link" onClick={() => setLocation("/knowledge")}>Перейти к управлению</Button>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
 
               <TabsContent value="anketa" className="mt-6">
                 <QuestionnaireReview />
