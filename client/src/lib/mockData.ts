@@ -69,6 +69,53 @@ export interface Appointment {
   price?: number;
 }
 
+export interface DiaryEntry {
+  id: string;
+  clientId: string;
+  clientName: string;
+  date: string;
+  breakfast: string;
+  lunch: string;
+  dinner: string;
+  drinks: string;
+  snacks: string;
+  comments: string;
+  createdAt: Date;
+  specialistAnalysis?: string;
+  aiAnalysis?: string;
+}
+
+export const MOCK_DIARY_ENTRIES: DiaryEntry[] = [
+  {
+    id: "1",
+    clientId: "pat-1",
+    clientName: "Алексей Иванов",
+    date: "2024-02-05",
+    breakfast: "Овсяная каша с ягодами, зеленый чай",
+    lunch: "Куриный суп, салат из свежих овощей",
+    dinner: "Запеченная рыба с брокколи",
+    drinks: "Вода 1.5л, кофе без сахара",
+    snacks: "Яблоко, горсть орехов",
+    comments: "Чувствовала себя хорошо, энергии достаточно",
+    createdAt: new Date("2024-02-05T10:00:00"),
+    specialistAnalysis: "Хороший баланс белков и овощей. Стоит добавить немного больше сложных углеводов в обед.",
+    aiAnalysis: "Рацион сбалансирован. Примерная калорийность: 1800 ккал. Б/Ж/У: 30%/30%/40%. Достаточное количество клетчатки."
+  },
+  {
+    id: "2",
+    clientId: "pat-2",
+    clientName: "Мария Петрова",
+    date: "2024-02-06",
+    breakfast: "Тост с авокадо, кофе с молоком",
+    lunch: "Паста карбонара",
+    dinner: "Салат цезарь",
+    drinks: "Вода 0.5л, сок",
+    snacks: "Шоколадный батончик",
+    comments: "Тяжесть после обеда",
+    createdAt: new Date("2024-02-06T14:30:00")
+  }
+];
+
 // Current Logged In User (Mock)
 export const CURRENT_SPECIALIST: User = {
   id: "spec-1",

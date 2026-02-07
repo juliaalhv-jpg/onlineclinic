@@ -11,7 +11,8 @@ import {
   BarChart,
   LogOut,
   Bell,
-  Database
+  Database,
+  Utensils
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -23,6 +24,7 @@ const NAVIGATION_ITEMS = [
   { icon: BarChart, label: "CRM", href: "/crm" },
   { icon: Users, label: "Клиенты", href: "/patients" },
   { icon: FileText, label: "Анализы", href: "/labs" },
+  { icon: Utensils, label: "Дневник питания", href: "/diary-review" },
   { icon: ClipboardList, label: "Протоколы", href: "/protocols" },
   { icon: BookOpen, label: "База знаний", href: "/knowledge" },
   { icon: Calendar, label: "Календарь", href: "/calendar" },

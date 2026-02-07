@@ -9,7 +9,8 @@ import {
   Coffee, 
   Moon, 
   Sun,
-  Cookie
+  Cookie,
+  MessageSquare
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,33 +19,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
+import { MOCK_DIARY_ENTRIES, DiaryEntry } from "@/lib/mockData";
 
-interface DiaryEntry {
-  id: string;
-  date: string;
-  breakfast: string;
-  lunch: string;
-  dinner: string;
-  drinks: string;
-  snacks: string;
-  comments: string;
-  createdAt: Date;
-}
-
-// Mock initial data
-const INITIAL_ENTRIES: DiaryEntry[] = [
-  {
-    id: "1",
-    date: "2024-02-05",
-    breakfast: "Овсяная каша с ягодами, зеленый чай",
-    lunch: "Куриный суп, салат из свежих овощей",
-    dinner: "Запеченная рыба с брокколи",
-    drinks: "Вода 1.5л, кофе без сахара",
-    snacks: "Яблоко, горсть орехов",
-    comments: "Чувствовала себя хорошо, энергии достаточно",
-    createdAt: new Date("2024-02-05T10:00:00")
-  }
-];
+// We use the shared MOCK_DIARY_ENTRIES as initial state to simulate connection
+const INITIAL_ENTRIES = MOCK_DIARY_ENTRIES;
 
 export default function FoodDiaryPage() {
   const [location, setLocation] = useLocation();
@@ -76,6 +54,8 @@ export default function FoodDiaryPage() {
 
     const newEntry: DiaryEntry = {
       id: Math.random().toString(36).substr(2, 9),
+      clientId: "current", // Mock
+      clientName: "Текущий Клиент",
       ...formData,
       createdAt: new Date()
     };
@@ -130,7 +110,7 @@ export default function FoodDiaryPage() {
               </Button>
             </div>
 
-            <div className="grid gap-4">
+            <div className="grid gap-6">
               {entries.length === 0 ? (
                 <div className="text-center py-12 text-slate-400 bg-white rounded-xl border border-dashed">
                   <Utensils className="h-12 w-12 mx-auto mb-3 opacity-20" />
@@ -138,61 +118,85 @@ export default function FoodDiaryPage() {
                 </div>
               ) : (
                 entries.map((entry) => (
-                  <Card key={entry.id} className="overflow-hidden hover:shadow-md transition-shadow">
-                    <CardHeader className="bg-slate-50/50 border-b py-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <CalendarIcon className="h-4 w-4 text-slate-500" />
-                          <span className="font-medium">{new Date(entry.date).toLocaleDateString('ru-RU', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                  <div key={entry.id} className="space-y-4">
+                    <Card className="overflow-hidden hover:shadow-md transition-shadow">
+                      <CardHeader className="bg-slate-50/50 border-b py-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <CalendarIcon className="h-4 w-4 text-slate-500" />
+                            <span className="font-medium">{new Date(entry.date).toLocaleDateString('ru-RU', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                          </div>
+                          <span className="text-xs text-slate-400">Отправлено</span>
                         </div>
-                        <span className="text-xs text-slate-400">Отправлено</span>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="p-4 grid gap-4 sm:grid-cols-2">
-                      <div className="space-y-1">
-                        <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
-                          <Sun className="h-3 w-3" /> Завтрак
+                      </CardHeader>
+                      <CardContent className="p-4 grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-1">
+                          <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
+                            <Sun className="h-3 w-3" /> Завтрак
+                          </div>
+                          <p className="text-sm">{entry.breakfast || "—"}</p>
                         </div>
-                        <p className="text-sm">{entry.breakfast || "—"}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
-                          <Sun className="h-3 w-3" /> Обед
+                        <div className="space-y-1">
+                          <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
+                            <Sun className="h-3 w-3" /> Обед
+                          </div>
+                          <p className="text-sm">{entry.lunch || "—"}</p>
                         </div>
-                        <p className="text-sm">{entry.lunch || "—"}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
-                          <Moon className="h-3 w-3" /> Ужин
+                        <div className="space-y-1">
+                          <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
+                            <Moon className="h-3 w-3" /> Ужин
+                          </div>
+                          <p className="text-sm">{entry.dinner || "—"}</p>
                         </div>
-                        <p className="text-sm">{entry.dinner || "—"}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
-                          <Cookie className="h-3 w-3" /> Перекусы
+                        <div className="space-y-1">
+                          <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
+                            <Cookie className="h-3 w-3" /> Перекусы
+                          </div>
+                          <p className="text-sm">{entry.snacks || "—"}</p>
                         </div>
-                        <p className="text-sm">{entry.snacks || "—"}</p>
-                      </div>
-                      {(entry.drinks || entry.comments) && (
-                        <div className="col-span-full border-t pt-3 mt-1 grid sm:grid-cols-2 gap-4">
-                           {entry.drinks && (
-                             <div className="space-y-1">
-                               <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
-                                 <Coffee className="h-3 w-3" /> Напитки
+                        {(entry.drinks || entry.comments) && (
+                          <div className="col-span-full border-t pt-3 mt-1 grid sm:grid-cols-2 gap-4">
+                             {entry.drinks && (
+                               <div className="space-y-1">
+                                 <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
+                                   <Coffee className="h-3 w-3" /> Напитки
+                                 </div>
+                                 <p className="text-sm">{entry.drinks}</p>
                                </div>
-                               <p className="text-sm">{entry.drinks}</p>
+                             )}
+                             {entry.comments && (
+                               <div className="space-y-1">
+                                 <div className="text-xs font-semibold text-muted-foreground uppercase">Комментарии</div>
+                                 <p className="text-sm italic text-slate-600">{entry.comments}</p>
+                               </div>
+                             )}
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    {/* Specialist Analysis Section */}
+                    {entry.specialistAnalysis && (
+                      <div className="ml-4 md:ml-8 relative">
+                         <div className="absolute top-0 left-[-24px] md:left-[-32px] h-full w-0.5 bg-slate-200" />
+                         <div className="absolute top-6 left-[-27px] md:left-[-35px] h-2 w-2 rounded-full bg-slate-300 ring-4 ring-slate-50" />
+                         
+                         <Card className="bg-emerald-50/50 border-emerald-100">
+                           <CardHeader className="py-3 px-4 border-b border-emerald-100/50">
+                             <div className="flex items-center gap-2">
+                               <div className="h-6 w-6 rounded-full bg-[#0E8C8C] flex items-center justify-center">
+                                 <MessageSquare className="h-3 w-3 text-white" />
+                               </div>
+                               <span className="font-semibold text-sm text-[#0E8C8C]">Комментарий специалиста</span>
                              </div>
-                           )}
-                           {entry.comments && (
-                             <div className="space-y-1">
-                               <div className="text-xs font-semibold text-muted-foreground uppercase">Комментарии</div>
-                               <p className="text-sm italic text-slate-600">{entry.comments}</p>
-                             </div>
-                           )}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                           </CardHeader>
+                           <CardContent className="p-4 text-sm text-slate-700 whitespace-pre-line">
+                             {entry.specialistAnalysis}
+                           </CardContent>
+                         </Card>
+                      </div>
+                    )}
+                  </div>
                 ))
               )}
             </div>
