@@ -99,13 +99,21 @@ export default function QuestionnairePage() {
         <div className="space-y-8">
           {activeSection.questions.map((q) => (
             <div key={q.id} className="space-y-3 bg-white p-6 rounded-xl border shadow-sm">
-              <Label className="text-base font-semibold text-slate-800">
-                {q.text}
-              </Label>
+              {q.type === 'header' && (
+                <div className="pt-4 pb-2 border-b">
+                  <h3 className="font-medium text-slate-900">{q.text}</h3>
+                </div>
+              )}
+
+              {q.type !== 'header' && (
+                <Label className="text-base font-semibold text-slate-800">
+                  {q.text}
+                </Label>
+              )}
               
               {q.type === 'text' && (
                 <Textarea 
-                  placeholder="Ваш ответ..." 
+                  placeholder={q.placeholder || "Ваш ответ..."}
                   className="min-h-[100px] resize-none bg-slate-50"
                   value={answers[q.id] || ""}
                   onChange={(e) => handleAnswer(q.id, e.target.value)}
