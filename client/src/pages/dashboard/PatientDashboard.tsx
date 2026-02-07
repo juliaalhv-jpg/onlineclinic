@@ -6,9 +6,11 @@ import {
   MessageCircle, 
   Calendar,
   ChevronRight,
-  Clock
+  Clock,
+  ClipboardList,
+  ShieldCheck
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +19,7 @@ import { Progress } from "@/components/ui/progress";
 import { MOCK_PROTOCOLS, MOCK_CLIENTS } from "@/lib/mockData";
 
 export default function ClientDashboard() {
+  const [location, setLocation] = useLocation();
   const client = MOCK_CLIENTS[0];
   const protocol = MOCK_PROTOCOLS.find(p => p.clientId === client.id);
 
@@ -30,6 +33,10 @@ export default function ClientDashboard() {
           <span className="hidden sm:inline">Онлайн КЛИНИКА</span>
         </div>
         <div className="flex items-center gap-4">
+          <Button variant="ghost" size="sm" onClick={() => setLocation("/dashboard/client/legal")} className="hidden sm:flex">
+            <ShieldCheck className="mr-2 h-4 w-4" />
+            Документы
+          </Button>
           <div className="flex items-center gap-2">
             <div className="text-right hidden sm:block">
               <p className="text-sm font-medium">{client.fullName}</p>
@@ -48,28 +55,46 @@ export default function ClientDashboard() {
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto p-4 space-y-6 pb-20">
+      <main className="max-w-4xl mx-auto p-4 space-y-6 pb-20">
         <div className="space-y-2">
           <h1 className="text-2xl font-bold">Моё здоровье</h1>
           <p className="text-muted-foreground">Сегодня, 6 Февраля. У вас 4 задания на день.</p>
         </div>
 
-        <Card className="border-none shadow-md bg-gradient-to-br from-primary to-emerald-600 text-white">
-          <CardContent className="p-6">
-            <div className="flex justify-between items-start mb-4">
-              <div>
-                <h3 className="text-lg font-semibold">Дневной план</h3>
-                <p className="text-emerald-100 text-sm">Выполнено 50% задач</p>
+        <div className="flex flex-col md:flex-row gap-4 h-auto md:h-40">
+          <Card className="flex-[2] border-none shadow-md bg-gradient-to-br from-primary to-emerald-600 text-white flex flex-col justify-center">
+            <CardContent className="p-6">
+              <div className="flex justify-between items-start mb-4">
+                <div>
+                  <h3 className="text-lg font-semibold">Дневной план</h3>
+                  <p className="text-emerald-100 text-sm">Выполнено 50% задач</p>
+                </div>
+                <div className="h-10 w-10 bg-white/20 backdrop-blur rounded-full flex items-center justify-center font-bold">50%</div>
               </div>
-              <div className="h-10 w-10 bg-white/20 backdrop-blur rounded-full flex items-center justify-center font-bold">50%</div>
-            </div>
-            <Progress value={50} className="h-2 bg-black/20" />
-          </CardContent>
-        </Card>
+              <Progress value={50} className="h-2 bg-black/20" />
+            </CardContent>
+          </Card>
 
-        <div className="grid grid-cols-2 gap-4">
-          <Card className="hover:shadow-md cursor-pointer"><CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2"><div className="h-10 w-10 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center"><FileText className="h-5 w-5" /></div><span className="font-medium text-sm">Мои анализы</span></CardContent></Card>
-          <Card className="hover:shadow-md cursor-pointer"><CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2"><div className="h-10 w-10 bg-purple-50 text-purple-600 rounded-full flex items-center justify-center"><MessageCircle className="h-5 w-5" /></div><span className="font-medium text-sm">Чат со специалистом</span></CardContent></Card>
+          <Card 
+            className="flex-1 hover:shadow-md cursor-pointer border-l-4 border-l-purple-500 transition-all hover:scale-[1.02] active:scale-[0.98] flex flex-col justify-center bg-white"
+            onClick={() => setLocation("/dashboard/client/questionnaire")}
+          >
+            <CardContent className="p-6 flex flex-col items-center justify-center text-center space-y-3">
+              <div className="h-12 w-12 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center">
+                <ClipboardList className="h-6 w-6" />
+              </div>
+              <div>
+                <h3 className="font-bold text-lg">АНКЕТА</h3>
+                <p className="text-xs text-muted-foreground">Заполнить опросник здоровья</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Card className="hover:shadow-md cursor-pointer transition-all"><CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2"><div className="h-10 w-10 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center"><FileText className="h-5 w-5" /></div><span className="font-medium text-sm text-center">Мои анализы</span></CardContent></Card>
+          <Card className="hover:shadow-md cursor-pointer transition-all"><CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2"><div className="h-10 w-10 bg-purple-50 text-purple-600 rounded-full flex items-center justify-center"><MessageCircle className="h-5 w-5" /></div><span className="font-medium text-sm text-center">Чат</span></CardContent></Card>
+          <Card className="hover:shadow-md cursor-pointer transition-all md:hidden" onClick={() => setLocation("/dashboard/client/legal")}><CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2"><div className="h-10 w-10 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center"><ShieldCheck className="h-5 w-5" /></div><span className="font-medium text-sm text-center">Документы</span></CardContent></Card>
         </div>
 
         <div className="space-y-3">
