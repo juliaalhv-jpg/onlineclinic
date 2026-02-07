@@ -12,6 +12,7 @@ import ProtocolBuilder from "@/pages/protocols/ProtocolBuilder";
 import ClientDashboard from "@/pages/dashboard/PatientDashboard";
 import ReferencesGrid from "@/pages/references/ReferencesGrid";
 import ReferenceSupplements from "@/pages/references/Supplements";
+import SpecialistProfile from "@/pages/settings/SpecialistProfile";
 
 function Router() {
   return (
@@ -24,6 +25,7 @@ function Router() {
       <Route path="/patient-dashboard" component={ClientDashboard} />
       <Route path="/references" component={ReferencesGrid} />
       <Route path="/references/supplements" component={ReferenceSupplements} />
+      <Route path="/settings/profile" component={SpecialistProfile} />
       <Route path="/references/:any" component={ReferencesGrid} />
       <Route component={NotFound} />
     </Switch>
