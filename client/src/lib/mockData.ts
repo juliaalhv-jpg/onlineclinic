@@ -56,10 +56,10 @@ export interface LabResult {
 // Current Logged In User (Mock)
 export const CURRENT_SPECIALIST: User = {
   id: "spec-1",
-  name: "Д-р Елена Соколова",
-  email: "elena.sokolova@clinic.ru",
+  name: "Храмова-Воробьева Юлия Александровна",
+  email: "yulia.hv@clinic.ru",
   role: "specialist",
-  specialization: "Эндокринолог, Нутрициолог",
+  specialization: "Нутритерапевт",
   avatar: "https://replit.com/shared/specialist_avatar.png" // Placeholder or specific image
 };
 

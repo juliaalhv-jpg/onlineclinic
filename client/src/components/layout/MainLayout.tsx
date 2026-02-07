@@ -88,8 +88,8 @@ export function Sidebar() {
               <AvatarFallback>ЕС</AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-slate-900 truncate">Д-р Елена Соколова</p>
-              <p className="text-[11px] text-muted-foreground truncate leading-tight">Эндокринолог, Нутрициолог</p>
+              <p className="text-sm font-semibold text-slate-900 truncate">Юлия Александровна</p>
+              <p className="text-[11px] text-muted-foreground truncate leading-tight">Нутритерапевт</p>
             </div>
           </div>
           <Button variant="outline" size="sm" className="w-full justify-start text-muted-foreground pointer-events-none h-8 text-xs">
