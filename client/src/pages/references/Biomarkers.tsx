@@ -36,12 +36,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import BiomarkerDetailModal from "@/components/biomarkers/BiomarkerDetailModal";
+
 export default function BiomarkersReference() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedBiomarkers, setSelectedBiomarkers] = useState<number[]>([]);
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [newTemplateName, setNewTemplateName] = useState("");
+  const [viewBiomarkerId, setViewBiomarkerId] = useState<number | null>(null);
 
   const filteredBiomarkers = BIOMARKERS_DB.filter(b => 
     b.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -154,16 +157,16 @@ export default function BiomarkersReference() {
                 {filteredBiomarkers.map(b => (
                   <div 
                     key={b.id} 
-                    className={`flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors ${selectedBiomarkers.includes(b.id) ? 'bg-emerald-50 border border-emerald-200' : 'hover:bg-slate-50 border border-transparent'}`}
-                    onClick={() => toggleBiomarker(b.id)}
+                    className={`flex items-center justify-between p-3 rounded-lg transition-colors group ${selectedBiomarkers.includes(b.id) ? 'bg-emerald-50 border border-emerald-200' : 'hover:bg-slate-50 border border-transparent'}`}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 flex-1 cursor-pointer" onClick={() => setViewBiomarkerId(b.id)}>
                       <Checkbox 
                         checked={selectedBiomarkers.includes(b.id)} 
                         onCheckedChange={() => toggleBiomarker(b.id)}
+                        onClick={(e) => e.stopPropagation()}
                       />
                       <div>
-                        <p className="font-medium text-sm text-slate-900">{b.name}</p>
+                        <p className="font-medium text-sm text-slate-900 group-hover:text-primary transition-colors">{b.name}</p>
                         <p className="text-xs text-slate-500">{b.category}</p>
                       </div>
                     </div>
@@ -174,6 +177,7 @@ export default function BiomarkersReference() {
                 ))}
               </div>
             </div>
+
           </div>
 
           {/* Right Column: Selected List (Shopping Cart Style) */}
@@ -198,16 +202,22 @@ export default function BiomarkersReference() {
                   const item = BIOMARKERS_DB.find(b => b.id === id);
                   if (!item) return null;
                   return (
-                    <div key={id} className="flex items-center justify-between p-3 bg-white rounded-lg border shadow-sm group">
-                      <span className="text-sm font-medium">{item.name}</span>
-                      <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => toggleBiomarker(id)}>
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
+                    <div key={id} className="p-3 bg-white rounded-lg border shadow-sm group space-y-2">
+                      <div className="flex items-center justify-between">
+                         <span className="text-sm font-medium">{item.name}</span>
+                         <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => toggleBiomarker(id)}>
+                           <Trash2 className="h-3 w-3" />
+                         </Button>
+                      </div>
+                      <div className="text-xs text-emerald-600 bg-emerald-50 px-2 py-1 rounded inline-block font-medium">
+                         Оптимум: {item.optimalRange || "Не указан"}
+                      </div>
                     </div>
                   );
                 })
               )}
             </div>
+
 
             <div className="p-4 bg-white border-t space-y-3">
               <div className="flex justify-between text-sm font-medium">
@@ -256,6 +266,12 @@ export default function BiomarkersReference() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      <BiomarkerDetailModal 
+         biomarkerId={viewBiomarkerId} 
+         isOpen={!!viewBiomarkerId} 
+         onClose={() => setViewBiomarkerId(null)} 
+      />
     </MainLayout>
   );
 }
