@@ -7,6 +7,10 @@ import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
 
+if (!process.env.SESSION_SECRET) {
+  throw new Error("SESSION_SECRET must be set in environment variables.");
+}
+
 const app = express();
 const httpServer = createServer(app);
 
@@ -34,7 +38,7 @@ app.use(
       pool: pool,
       createTableIfMissing: true,
     }),
-    secret: process.env.SESSION_SECRET || "online-clinic-secret-key-change-in-production",
+    secret: process.env.SESSION_SECRET!,
     resave: false,
     saveUninitialized: false,
     cookie: {
