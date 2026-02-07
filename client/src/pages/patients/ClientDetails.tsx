@@ -16,7 +16,8 @@ import {
   CheckCircle2,
   Trash2,
   Eye,
-  EyeOff
+  EyeOff,
+  Utensils
 } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
@@ -127,6 +128,9 @@ export default function ClientDetails() {
                   </Button>
                   <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Анкета")}>
                     <CheckCircle2 className="mr-2 h-4 w-4 text-purple-500" /> Анкета
+                  </Button>
+                  <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Дневник питания", "/diary-review")}>
+                    <Utensils className="mr-2 h-4 w-4 text-pink-500" /> Дневник питания
                   </Button>
                   <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Урок")}>
                     <BookOpen className="mr-2 h-4 w-4 text-cyan-500" /> Урок
