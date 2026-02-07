@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { 
   Search, 
@@ -82,6 +82,16 @@ export default function BiomarkersReference() {
     setIsSaveModalOpen(false);
     setNewTemplateName("");
   };
+
+  useEffect(() => {
+    // Parse query params manually since wouter doesn't have a built-in hook for this
+    const searchParams = new URLSearchParams(window.location.search);
+    const templateId = searchParams.get("template");
+    
+    if (templateId) {
+      loadTemplate(templateId);
+    }
+  }, []);
 
   const loadTemplate = (templateId: string) => {
     const template = ANALYSIS_TEMPLATES.find(t => t.id === templateId);

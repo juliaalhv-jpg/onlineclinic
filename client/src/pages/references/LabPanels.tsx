@@ -50,7 +50,7 @@ export default function LabPanels() {
                <CardFooter className="mt-auto pt-0">
                   <Button 
                     className="w-full bg-[#0E8C8C]/10 text-[#0E8C8C] hover:bg-[#0E8C8C]/20 border-0 shadow-none"
-                    onClick={() => setLocation('/references/biomarkers')}
+                    onClick={() => setLocation(`/references/biomarkers?template=${panel.id}`)}
                   >
                     Открыть в конструкторе <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
