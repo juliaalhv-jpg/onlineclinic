@@ -11,7 +11,9 @@ import {
   Moon,
   ClipboardList,
   Clock,
-  Copy
+  Copy,
+  Table,
+  Eye
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { MainLayout } from "@/components/layout/MainLayout";
@@ -24,6 +26,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Checkbox } from "@/components/ui/checkbox";
 
 // Mock Library Data
 import { LIBRARY_ITEMS, MOCK_LIFESTYLE_RECOMMENDATIONS, SUPPLEMENTS_DB, DIET_PROTOCOLS } from "@/lib/mockData";
@@ -39,16 +43,25 @@ export default function ProtocolBuilder() {
   const { toast } = useToast();
   const [draftItems, setDraftItems] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [showPreview, setShowPreview] = useState(false);
 
   const addToDraft = (item: any) => {
-    setDraftItems([...draftItems, { ...item, uniqueId: Math.random().toString(), dosage: item.defaultDosage || item.dosage || "", frequency: "", duration: "" }]);
+    setDraftItems([...draftItems, { 
+      ...item, 
+      uniqueId: Math.random().toString(), 
+      dosage: item.defaultDosage || item.dosage || "", 
+      frequency: "", 
+      duration: "",
+      intakeTime: [], // Morning, Lunch, Evening, Bedtime
+      intakeRelation: "", // Before, After, With food
+    }]);
   };
 
   const removeFromDraft = (uniqueId: string) => {
     setDraftItems(draftItems.filter(i => i.uniqueId !== uniqueId));
   };
 
-  const updateItem = (uniqueId: string, field: string, value: string) => {
+  const updateItem = (uniqueId: string, field: string, value: any) => {
     setDraftItems(draftItems.map(i => i.uniqueId === uniqueId ? { ...i, [field]: value } : i));
   };
 
@@ -80,6 +93,79 @@ export default function ProtocolBuilder() {
     i.category.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const renderSchemePreview = () => (
+    <Card className="border shadow-none">
+      <CardHeader className="bg-muted/5 pb-2">
+        <CardTitle className="text-base flex items-center gap-2">
+          <Table className="h-4 w-4 text-primary" /> Схема приема БАД (Предпросмотр)
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="p-0">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-muted/30 text-muted-foreground border-b">
+              <tr>
+                <th className="px-4 py-2 font-medium w-32">Время</th>
+                <th className="px-4 py-2 font-medium w-40">Прием</th>
+                <th className="px-4 py-2 font-medium">БАД</th>
+                <th className="px-4 py-2 font-medium w-24">Доза</th>
+                <th className="px-4 py-2 font-medium w-32">Длительность</th>
+                <th className="px-4 py-2 font-medium w-48">Комментарий</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {['Утро', 'Обед', 'Вечер', 'Перед сном'].map((timeSlot) => {
+                const itemsInSlot = draftItems.filter(i => 
+                  i.type === 'supplement' && 
+                  i.intakeTime?.includes(timeSlot)
+                );
+                
+                if (itemsInSlot.length === 0) return null;
+
+                return itemsInSlot.map((item, idx) => (
+                  <tr key={item.uniqueId + timeSlot} className="hover:bg-muted/5">
+                    {idx === 0 && (
+                      <td className="px-4 py-2 font-medium border-r bg-muted/5 align-top pt-3" rowSpan={itemsInSlot.length}>
+                        {timeSlot}
+                      </td>
+                    )}
+                    <td className="px-4 py-2 text-muted-foreground">{item.intakeRelation}</td>
+                    <td className="px-4 py-2 font-medium text-primary">{item.name}</td>
+                    <td className="px-4 py-2">{item.dosage}</td>
+                    <td className="px-4 py-2">{item.duration}</td>
+                    <td className="px-4 py-2 text-xs text-muted-foreground italic">{item.notes}</td>
+                  </tr>
+                ));
+              })}
+              {draftItems.filter(i => i.type === 'supplement' && (!i.intakeTime || i.intakeTime.length === 0)).length > 0 && (
+                 <tr>
+                    <td className="px-4 py-2 font-medium border-r bg-muted/5 align-top pt-3" colSpan={1}>
+                       Не указано
+                    </td>
+                    <td colSpan={5} className="p-0">
+                       <table className="w-full">
+                          <tbody>
+                            {draftItems.filter(i => i.type === 'supplement' && (!i.intakeTime || i.intakeTime.length === 0)).map(item => (
+                              <tr key={item.uniqueId}>
+                                 <td className="px-4 py-2 w-40 text-muted-foreground">-</td>
+                                 <td className="px-4 py-2 font-medium text-primary">{item.name}</td>
+                                 <td className="px-4 py-2 w-24">{item.dosage}</td>
+                                 <td className="px-4 py-2 w-32">{item.duration}</td>
+                                 <td className="px-4 py-2 w-48 text-xs text-muted-foreground italic">{item.notes}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                       </table>
+                    </td>
+                 </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
   return (
     <MainLayout>
       <div className="space-y-6 h-[calc(100vh-8rem)] flex flex-col">
@@ -98,6 +184,10 @@ export default function ProtocolBuilder() {
             </div>
           </div>
           <div className="flex gap-2">
+            <Button variant={showPreview ? "secondary" : "outline"} onClick={() => setShowPreview(!showPreview)}>
+              <Eye className="mr-2 h-4 w-4" />
+              {showPreview ? "Редактор" : "Предпросмотр схемы"}
+            </Button>
             <Button variant="outline">
               <Save className="mr-2 h-4 w-4" />
               Черновик
@@ -110,6 +200,36 @@ export default function ProtocolBuilder() {
         </div>
 
         {/* Main Workspace */}
+        {showPreview ? (
+          <div className="flex-1 min-h-0 overflow-y-auto px-1">
+             <div className="max-w-4xl mx-auto space-y-6 pb-12">
+               {renderSchemePreview()}
+               
+               <Card>
+                 <CardHeader>
+                   <CardTitle className="text-base">Другие назначения</CardTitle>
+                 </CardHeader>
+                 <CardContent>
+                   <ul className="space-y-2">
+                     {draftItems.filter(i => i.type !== 'supplement').map(item => (
+                       <li key={item.uniqueId} className="flex gap-2 items-start p-2 border rounded bg-slate-50">
+                          {item.type === 'diet' && <Apple className="h-4 w-4 mt-0.5 text-green-600" />}
+                          {item.type === 'lifestyle' && <Moon className="h-4 w-4 mt-0.5 text-indigo-600" />}
+                          <div>
+                            <div className="font-medium">{item.name}</div>
+                            <div className="text-sm text-muted-foreground">{item.notes}</div>
+                          </div>
+                       </li>
+                     ))}
+                     {draftItems.filter(i => i.type !== 'supplement').length === 0 && (
+                        <li className="text-muted-foreground text-sm italic">Нет дополнительных назначений</li>
+                     )}
+                   </ul>
+                 </CardContent>
+               </Card>
+             </div>
+          </div>
+        ) : (
         <div className="grid grid-cols-12 gap-6 flex-1 min-h-0">
           
           {/* LEFT: Library */}
@@ -320,56 +440,86 @@ export default function ProtocolBuilder() {
                           </Button>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                          <div className="space-y-1.5">
-                            <Label className="text-xs text-muted-foreground">Дозировка</Label>
-                            <Input 
-                              value={item.dosage} 
-                              onChange={(e) => updateItem(item.uniqueId, 'dosage', e.target.value)}
-                              className="h-8 text-sm" 
-                              placeholder="500 мг"
-                            />
+                        {item.type === 'supplement' ? (
+                          <>
+                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                               <div className="space-y-1.5">
+                                 <Label className="text-xs text-muted-foreground">Время приема (выберите все подходящие)</Label>
+                                 <ToggleGroup 
+                                   type="multiple" 
+                                   variant="outline" 
+                                   className="justify-start" 
+                                   value={item.intakeTime || []}
+                                   onValueChange={(val) => updateItem(item.uniqueId, 'intakeTime', val)}
+                                 >
+                                   <ToggleGroupItem value="Утро" className="h-8 text-xs px-2" aria-label="Утро">Утро</ToggleGroupItem>
+                                   <ToggleGroupItem value="Обед" className="h-8 text-xs px-2" aria-label="Обед">Обед</ToggleGroupItem>
+                                   <ToggleGroupItem value="Вечер" className="h-8 text-xs px-2" aria-label="Вечер">Вечер</ToggleGroupItem>
+                                   <ToggleGroupItem value="Перед сном" className="h-8 text-xs px-2" aria-label="Перед сном">Сон</ToggleGroupItem>
+                                 </ToggleGroup>
+                               </div>
+
+                               <div className="space-y-1.5">
+                                 <Label className="text-xs text-muted-foreground">Связь с едой</Label>
+                                 <Select 
+                                   value={item.intakeRelation}
+                                   onValueChange={(v) => updateItem(item.uniqueId, 'intakeRelation', v)}
+                                 >
+                                   <SelectTrigger className="h-8 text-sm">
+                                     <SelectValue placeholder="Не важно" />
+                                   </SelectTrigger>
+                                   <SelectContent>
+                                     <SelectItem value="До еды (за 15-30 мин)">До еды</SelectItem>
+                                     <SelectItem value="Во время еды">Во время еды</SelectItem>
+                                     <SelectItem value="Сразу после еды">После еды</SelectItem>
+                                     <SelectItem value="Натощак">Натощак</SelectItem>
+                                     <SelectItem value="Не зависит от еды">Не зависит от еды</SelectItem>
+                                   </SelectContent>
+                                 </Select>
+                               </div>
+                             </div>
+
+                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                               <div className="space-y-1.5">
+                                 <Label className="text-xs text-muted-foreground">Дозировка (на один прием)</Label>
+                                 <Input 
+                                   value={item.dosage} 
+                                   onChange={(e) => updateItem(item.uniqueId, 'dosage', e.target.value)}
+                                   className="h-8 text-sm" 
+                                   placeholder="500 мг"
+                                 />
+                               </div>
+                               <div className="space-y-1.5">
+                                 <Label className="text-xs text-muted-foreground">Длительность курса</Label>
+                                 <Input 
+                                   value={item.duration} 
+                                   onChange={(e) => updateItem(item.uniqueId, 'duration', e.target.value)}
+                                   className="h-8 text-sm" 
+                                   placeholder="1 месяц"
+                                 />
+                               </div>
+                             </div>
+                          </>
+                        ) : (
+                          // Standard View for non-supplements
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                             <div className="space-y-1.5">
+                               <Label className="text-xs text-muted-foreground">Длительность</Label>
+                               <Input 
+                                   value={item.duration} 
+                                   onChange={(e) => updateItem(item.uniqueId, 'duration', e.target.value)}
+                                   className="h-8 text-sm" 
+                                   placeholder="2 недели"
+                                 />
+                             </div>
                           </div>
-                          <div className="space-y-1.5">
-                            <Label className="text-xs text-muted-foreground">Частота</Label>
-                            <Select 
-                              onValueChange={(v) => updateItem(item.uniqueId, 'frequency', v)}
-                            >
-                              <SelectTrigger className="h-8 text-sm">
-                                <SelectValue placeholder="Выбрать" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="1">1 раз в день</SelectItem>
-                                <SelectItem value="2">2 раза в день</SelectItem>
-                                <SelectItem value="3">3 раза в день</SelectItem>
-                                <SelectItem value="m">Утром</SelectItem>
-                                <SelectItem value="e">Вечером</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <div className="space-y-1.5">
-                            <Label className="text-xs text-muted-foreground">Длительность</Label>
-                            <Select
-                              onValueChange={(v) => updateItem(item.uniqueId, 'duration', v)}
-                            >
-                              <SelectTrigger className="h-8 text-sm">
-                                <SelectValue placeholder="Выбрать" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="1m">1 месяц</SelectItem>
-                                <SelectItem value="2m">2 месяца</SelectItem>
-                                <SelectItem value="3m">3 месяца</SelectItem>
-                                <SelectItem value="c">Постоянно</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        </div>
+                        )}
 
                         <div className="space-y-1.5">
                           <Label className="text-xs text-muted-foreground">Комментарий для клиента</Label>
                           <Input 
                             className="h-8 text-sm bg-muted/20" 
-                            placeholder="Например: Принимать после еды..." 
+                            placeholder={item.type === 'supplement' ? "Например: запивать большим количеством воды..." : "Комментарий..."}
                             value={item.notes || ""}
                             onChange={(e) => updateItem(item.uniqueId, 'notes', e.target.value)}
                           />
@@ -382,6 +532,7 @@ export default function ProtocolBuilder() {
             </CardContent>
           </Card>
         </div>
+        )}
       </div>
     </MainLayout>
   );
