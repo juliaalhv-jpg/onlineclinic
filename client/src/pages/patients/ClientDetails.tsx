@@ -129,7 +129,7 @@ export default function ClientDetails() {
                   <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Анкета")}>
                     <CheckCircle2 className="mr-2 h-4 w-4 text-purple-500" /> Анкета
                   </Button>
-                  <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Дневник питания", "/diary-review")}>
+                  <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Дневник питания", `/diary-review?search=${encodeURIComponent(client.fullName)}`)}>
                     <Utensils className="mr-2 h-4 w-4 text-pink-500" /> Дневник питания
                   </Button>
                   <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Урок")}>

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { 
   Search, 
   Filter, 
@@ -31,6 +32,16 @@ export default function SpecialistDiaryReview() {
   const [expandedEntry, setExpandedEntry] = useState<string | null>(null);
   const [analysisText, setAnalysisText] = useState<string>("");
   const [isAiLoading, setIsAiLoading] = useState(false);
+  const [location] = useLocation();
+
+  // Parse search params manually since wouter doesn't have useSearch hook in this version
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const searchParam = params.get("search");
+    if (searchParam) {
+      setSearchTerm(searchParam);
+    }
+  }, [location]);
 
   const filteredEntries = entries.filter(entry => 
     entry.clientName.toLowerCase().includes(searchTerm.toLowerCase())
