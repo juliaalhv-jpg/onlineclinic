@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { users, clients, diaryEntries, protocols, appointments, labResults, lessons } from "@shared/schema";
+import bcrypt from "bcryptjs";
 
 export async function seedDatabase() {
   const existingClients = await db.select().from(clients);
@@ -10,11 +11,13 @@ export async function seedDatabase() {
 
   console.log("Seeding database...");
 
+  const hashedPassword = await bcrypt.hash("password", 10);
+
   await db.insert(users).values([
     {
       id: "spec-1",
       username: "specialist",
-      password: "password",
+      password: hashedPassword,
       name: "Храмова-Воробьева Юлия Александровна",
       email: "yulia.hv@clinic.ru",
       role: "specialist",
@@ -23,7 +26,7 @@ export async function seedDatabase() {
     {
       id: "client-user-1",
       username: "client",
-      password: "password",
+      password: hashedPassword,
       name: "Алексей Иванов",
       email: "alex.ivanov@example.com",
       role: "patient",

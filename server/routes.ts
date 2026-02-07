@@ -1,9 +1,17 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import bcrypt from "bcryptjs";
+
+declare module "express-session" {
+  interface SessionData {
+    userId: string;
+    userRole: string;
+  }
+}
 
 const uploadDir = path.join(process.cwd(), "uploads");
 if (!fs.existsSync(uploadDir)) {
@@ -20,6 +28,13 @@ const upload = multer({
   }),
 });
 
+function requireAuth(req: Request, res: Response, next: NextFunction) {
+  if (!req.session.userId) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+  next();
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -27,13 +42,75 @@ export async function registerRoutes(
 
   app.use("/uploads", (await import("express")).default.static(uploadDir));
 
-  // ============ USERS ============
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const { username, password, name, email, role, phone } = req.body;
+      
+      if (!username || !password || !name || !email) {
+        return res.status(400).json({ message: "Все поля обязательны" });
+      }
+
+      const existing = await storage.getUserByUsername(username);
+      if (existing) {
+        return res.status(409).json({ message: "Пользователь с таким email уже существует" });
+      }
+
+      const hashedPassword = await bcrypt.hash(password, 10);
+      const user = await storage.createUser({
+        username,
+        password: hashedPassword,
+        name,
+        email,
+        role: role || "patient",
+      });
+
+      req.session.userId = user.id;
+      req.session.userRole = user.role;
+
+      const { password: _, ...safeUser } = user;
+      return res.status(201).json(safeUser);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
   app.post("/api/auth/login", async (req, res) => {
     try {
       const { username, password } = req.body;
+      
+      if (!username || !password) {
+        return res.status(400).json({ message: "Email и пароль обязательны" });
+      }
+
       const user = await storage.getUserByUsername(username);
-      if (!user || user.password !== password) {
-        return res.status(401).json({ message: "Invalid credentials" });
+      if (!user) {
+        return res.status(401).json({ message: "Неверный email или пароль" });
+      }
+
+      const valid = await bcrypt.compare(password, user.password);
+      if (!valid) {
+        return res.status(401).json({ message: "Неверный email или пароль" });
+      }
+
+      req.session.userId = user.id;
+      req.session.userRole = user.role;
+
+      const { password: _, ...safeUser } = user;
+      return res.json(safeUser);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/auth/me", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      const user = await storage.getUser(req.session.userId);
+      if (!user) {
+        req.session.destroy(() => {});
+        return res.status(401).json({ message: "User not found" });
       }
       const { password: _, ...safeUser } = user;
       return res.json(safeUser);
@@ -42,9 +119,19 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/users/:id", async (req, res) => {
+  app.post("/api/auth/logout", (req, res) => {
+    req.session.destroy((err) => {
+      if (err) {
+        return res.status(500).json({ message: "Logout failed" });
+      }
+      res.clearCookie("connect.sid");
+      return res.json({ message: "Logged out" });
+    });
+  });
+
+  app.get("/api/users/:id", requireAuth, async (req: Request, res: Response) => {
     try {
-      const user = await storage.getUser(req.params.id);
+      const user = await storage.getUser(req.params.id as string);
       if (!user) return res.status(404).json({ message: "User not found" });
       const { password: _, ...safeUser } = user;
       return res.json(safeUser);
@@ -52,6 +139,16 @@ export async function registerRoutes(
       return res.status(500).json({ message: error.message });
     }
   });
+
+  app.use("/api/clients", requireAuth);
+  app.use("/api/diary", requireAuth);
+  app.use("/api/protocols", requireAuth);
+  app.use("/api/appointments", requireAuth);
+  app.use("/api/labs", requireAuth);
+  app.use("/api/lessons", requireAuth);
+  app.use("/api/notes", requireAuth);
+  app.use("/api/dashboard", requireAuth);
+  app.use("/api/upload", requireAuth);
 
   // ============ CLIENTS ============
   app.get("/api/clients", async (_req, res) => {
@@ -158,7 +255,6 @@ export async function registerRoutes(
     }
   });
 
-  // ============ PHOTO UPLOAD ============
   app.post("/api/upload", upload.single("photo"), (req, res) => {
     try {
       if (!req.file) {
@@ -322,7 +418,7 @@ export async function registerRoutes(
     }
   });
 
-  // ============ LESSONS (Knowledge Base) ============
+  // ============ LESSONS ============
   app.get("/api/lessons", async (_req, res) => {
     try {
       const result = await storage.getLessons();

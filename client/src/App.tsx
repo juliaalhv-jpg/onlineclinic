@@ -1,8 +1,10 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
+import { Loader2 } from "lucide-react";
 import NotFound from "@/pages/not-found";
 import Login from "@/pages/auth/Login";
 import SpecialistDashboard from "@/pages/dashboard/SpecialistDashboard";
@@ -33,41 +35,80 @@ import KnowledgeBase from "@/pages/knowledge/KnowledgeBase";
 import ClientKnowledgeBase from "@/pages/knowledge/ClientKnowledgeBase";
 import ClientLabs from "@/pages/dashboard/ClientLabs";
 
+function ProtectedRoute({ component: Component, ...rest }: { component: React.ComponentType<any>; [key: string]: any }) {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-[#0E8C8C]" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Redirect to="/" />;
+  }
+
+  return <Component {...rest} />;
+}
+
+function AuthRoute({ component: Component }: { component: React.ComponentType }) {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-[#0E8C8C]" />
+      </div>
+    );
+  }
+
+  if (user) {
+    if (user.role === "patient") {
+      return <Redirect to="/dashboard/client" />;
+    }
+    return <Redirect to="/dashboard" />;
+  }
+
+  return <Component />;
+}
+
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Login} />
-      <Route path="/dashboard" component={SpecialistDashboard} />
-      <Route path="/crm" component={CRM} />
-      <Route path="/diary-review" component={SpecialistDiaryReview} />
-      <Route path="/labs" component={LabsList} />
-      <Route path="/labs/:id" component={LabDetails} />
-      <Route path="/calendar" component={CalendarPage} />
-      <Route path="/reports" component={ReportsPage} />
-      <Route path="/reports/:id" component={SynopsisReport} />
-      <Route path="/reports/final/:id" component={FinalProtocolReport} />
-      <Route path="/patients" component={ClientsList} />
-      <Route path="/patients/:id" component={ClientDetails} />
-      <Route path="/protocols" component={ProtocolBuilder} />
-      <Route path="/knowledge" component={KnowledgeBase} />
-      
-      {/* Client Routes */}
-      <Route path="/dashboard/client" component={ClientDashboard} />
-      <Route path="/patient-dashboard" component={ClientDashboard} /> 
-      <Route path="/dashboard/client/questionnaire" component={QuestionnairePage} />
-      <Route path="/dashboard/client/legal" component={LegalPage} />
-      <Route path="/dashboard/client/diary" component={FoodDiaryPage} />
-      <Route path="/dashboard/client/knowledge" component={ClientKnowledgeBase} />
-      <Route path="/dashboard/client/labs" component={ClientLabs} />
+      <Route path="/">{() => <AuthRoute component={Login} />}</Route>
 
-      <Route path="/references" component={ReferencesGrid} />
-      <Route path="/references/biomarkers" component={BiomarkersReference} />
-      <Route path="/references/lab-panels" component={LabPanels} />
-      <Route path="/references/supplements" component={ReferenceSupplements} />
-      <Route path="/references/lifestyle" component={LifestyleRecommendations} />
-      <Route path="/references/diets" component={DietProtocols} />
-      <Route path="/settings/profile" component={SpecialistProfile} />
-      <Route path="/references/:any" component={ReferencesGrid} />
+      <Route path="/dashboard">{() => <ProtectedRoute component={SpecialistDashboard} />}</Route>
+      <Route path="/crm">{() => <ProtectedRoute component={CRM} />}</Route>
+      <Route path="/diary-review">{() => <ProtectedRoute component={SpecialistDiaryReview} />}</Route>
+      <Route path="/labs">{() => <ProtectedRoute component={LabsList} />}</Route>
+      <Route path="/labs/:id">{(params) => <ProtectedRoute component={LabDetails} params={params} />}</Route>
+      <Route path="/calendar">{() => <ProtectedRoute component={CalendarPage} />}</Route>
+      <Route path="/reports">{() => <ProtectedRoute component={ReportsPage} />}</Route>
+      <Route path="/reports/:id">{(params) => <ProtectedRoute component={SynopsisReport} params={params} />}</Route>
+      <Route path="/reports/final/:id">{(params) => <ProtectedRoute component={FinalProtocolReport} params={params} />}</Route>
+      <Route path="/patients">{() => <ProtectedRoute component={ClientsList} />}</Route>
+      <Route path="/patients/:id">{(params) => <ProtectedRoute component={ClientDetails} params={params} />}</Route>
+      <Route path="/protocols">{() => <ProtectedRoute component={ProtocolBuilder} />}</Route>
+      <Route path="/knowledge">{() => <ProtectedRoute component={KnowledgeBase} />}</Route>
+
+      <Route path="/dashboard/client">{() => <ProtectedRoute component={ClientDashboard} />}</Route>
+      <Route path="/patient-dashboard">{() => <ProtectedRoute component={ClientDashboard} />}</Route>
+      <Route path="/dashboard/client/questionnaire">{() => <ProtectedRoute component={QuestionnairePage} />}</Route>
+      <Route path="/dashboard/client/legal">{() => <ProtectedRoute component={LegalPage} />}</Route>
+      <Route path="/dashboard/client/diary">{() => <ProtectedRoute component={FoodDiaryPage} />}</Route>
+      <Route path="/dashboard/client/knowledge">{() => <ProtectedRoute component={ClientKnowledgeBase} />}</Route>
+      <Route path="/dashboard/client/labs">{() => <ProtectedRoute component={ClientLabs} />}</Route>
+
+      <Route path="/references">{() => <ProtectedRoute component={ReferencesGrid} />}</Route>
+      <Route path="/references/biomarkers">{() => <ProtectedRoute component={BiomarkersReference} />}</Route>
+      <Route path="/references/lab-panels">{() => <ProtectedRoute component={LabPanels} />}</Route>
+      <Route path="/references/supplements">{() => <ProtectedRoute component={ReferenceSupplements} />}</Route>
+      <Route path="/references/lifestyle">{() => <ProtectedRoute component={LifestyleRecommendations} />}</Route>
+      <Route path="/references/diets">{() => <ProtectedRoute component={DietProtocols} />}</Route>
+      <Route path="/settings/profile">{() => <ProtectedRoute component={SpecialistProfile} />}</Route>
+      <Route path="/references/:any">{() => <ProtectedRoute component={ReferencesGrid} />}</Route>
       <Route component={NotFound} />
     </Switch>
   );
@@ -76,10 +117,12 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

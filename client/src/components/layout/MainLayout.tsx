@@ -17,7 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { CURRENT_SPECIALIST } from "@/lib/mockData";
+import { useAuth } from "@/hooks/use-auth";
 
 const NAVIGATION_ITEMS = [
   { icon: LayoutDashboard, label: "Рабочий стол", href: "/dashboard" },
@@ -33,7 +33,16 @@ const NAVIGATION_ITEMS = [
 ];
 
 export function Sidebar() {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
+  const { user, logout } = useAuth();
+
+  const handleLogout = async () => {
+    await logout();
+    setLocation("/");
+  };
+
+  const userName = user?.name || "Пользователь";
+  const initials = userName.split(" ").map(n => n[0]).join("").slice(0, 2);
 
   return (
     <aside className="fixed left-0 top-0 z-40 h-screen w-64 border-r bg-sidebar text-sidebar-foreground flex flex-col transition-all">
@@ -82,25 +91,31 @@ export function Sidebar() {
         </div>
       </nav>
 
-      {/* User Profile */}
-      <Link href="/settings/profile">
-        <div className="border-t p-4 cursor-pointer hover:bg-sidebar-accent/50 transition-colors">
-          <div className="flex items-center gap-3 mb-4">
+      <div className="border-t p-4">
+        <Link href="/settings/profile">
+          <div className="flex items-center gap-3 mb-4 cursor-pointer hover:bg-sidebar-accent/50 rounded-md p-1 transition-colors">
             <Avatar className="h-10 w-10 border shadow-sm">
-              <AvatarImage src="https://i.ibb.co/pP9X2Vp/image.png" alt="Д-р Елена Соколова" />
-              <AvatarFallback>ЕС</AvatarFallback>
+              <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-slate-900 truncate">Юлия Александровна</p>
-              <p className="text-[11px] text-muted-foreground truncate leading-tight">Нутритерапевт</p>
+              <p className="text-sm font-semibold text-slate-900 truncate">{userName}</p>
+              <p className="text-[11px] text-muted-foreground truncate leading-tight">
+                {user?.role === "specialist" ? "Специалист" : user?.role === "admin" ? "Администратор" : "Клиент"}
+              </p>
             </div>
           </div>
-          <Button variant="outline" size="sm" className="w-full justify-start text-muted-foreground pointer-events-none h-8 text-xs">
-            <LogOut className="mr-2 h-3.5 w-3.5" />
-            Выйти
-          </Button>
-        </div>
-      </Link>
+        </Link>
+        <Button 
+          variant="outline" 
+          size="sm" 
+          className="w-full justify-start text-muted-foreground h-8 text-xs hover:text-destructive hover:border-destructive/50"
+          onClick={handleLogout}
+          data-testid="button-logout"
+        >
+          <LogOut className="mr-2 h-3.5 w-3.5" />
+          Выйти
+        </Button>
+      </div>
     </aside>
   );
 }

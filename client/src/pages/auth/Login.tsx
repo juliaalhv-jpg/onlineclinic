@@ -9,19 +9,22 @@ import {
   Activity,
   ChevronRight,
   Eye,
-  EyeOff
+  EyeOff,
+  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useAuth } from "@/hooks/use-auth";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css";
 
 export default function Login() {
   const [_, setLocation] = useLocation();
   const { toast } = useToast();
+  const { login, register } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -30,21 +33,43 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [registerRole, setRegisterRole] = useState<"specialist" | "patient">("patient");
 
-  const handleLogin = (role: "specialist" | "client") => {
-    toast({
-      title: "Вход выполнен",
-      description: `Вы вошли как ${role === "specialist" ? "Специалист" : "Клиент"}`,
-    });
-    
-    if (role === "specialist") {
-      setLocation("/dashboard");
-    } else {
-      setLocation("/patient-dashboard");
+  const handleEmailLogin = async () => {
+    if (!email || !password) {
+      toast({
+        title: "Ошибка",
+        description: "Введите email и пароль",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const user = await login(email, password);
+      toast({
+        title: "Вход выполнен",
+        description: `Добро пожаловать, ${user.name}!`,
+      });
+      if (user.role === "patient") {
+        setLocation("/dashboard/client");
+      } else {
+        setLocation("/dashboard");
+      }
+    } catch (error: any) {
+      toast({
+        title: "Ошибка входа",
+        description: error.message?.includes("401") ? "Неверный email или пароль" : "Произошла ошибка. Попробуйте снова.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     if (!agreed) {
       toast({
         title: "Ошибка",
@@ -53,16 +78,56 @@ export default function Login() {
       });
       return;
     }
-    toast({
-      title: "Регистрация",
-      description: "Запрос на регистрацию отправлен",
-    });
-    setIsRegistering(false);
+
+    if (!email || !password || !firstName || !lastName) {
+      toast({
+        title: "Ошибка",
+        description: "Заполните все обязательные поля",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (password.length < 6) {
+      toast({
+        title: "Ошибка",
+        description: "Пароль должен содержать минимум 6 символов",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const user = await register({
+        username: email,
+        password,
+        name: `${firstName} ${lastName}`,
+        email,
+        role: registerRole,
+      });
+      toast({
+        title: "Регистрация успешна",
+        description: `Добро пожаловать, ${user.name}!`,
+      });
+      if (user.role === "patient") {
+        setLocation("/dashboard/client");
+      } else {
+        setLocation("/dashboard");
+      }
+    } catch (error: any) {
+      toast({
+        title: "Ошибка регистрации",
+        description: error.message?.includes("409") ? "Пользователь с таким email уже существует" : "Произошла ошибка. Попробуйте снова.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div className="min-h-screen grid lg:grid-cols-2 bg-background font-sans">
-      {/* Left side: Hero & Features */}
       <div className="hidden lg:flex flex-col justify-between p-12 bg-[#0E8C8C] text-primary-foreground relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-white/5 rounded-full blur-3xl -mr-48 -mt-48" />
         <div className="absolute bottom-0 left-0 w-96 h-96 bg-emerald-400/10 rounded-full blur-3xl -ml-48 -mb-48" />
@@ -118,136 +183,145 @@ export default function Login() {
         </div>
 
         <div className="relative z-10 text-sm text-primary-foreground/40 font-medium">
-          © 2026 Online CLINIC. Все права защищены.
+          &copy; 2026 Online CLINIC. Все права защищены.
         </div>
       </div>
 
-      {/* Right side: Login/Register forms */}
       <div className="flex items-center justify-center p-8 bg-slate-50">
         <div className="w-full max-w-[440px] space-y-8 animate-in fade-in slide-in-from-right-4 duration-700">
           <div className="text-center lg:text-left">
             <h2 className="text-3xl font-bold tracking-tight text-slate-900">
-              {isRegistering ? "Регистрация" : "Добро пожаловать"}
+              {isRegistering ? "Регистрация" : "Вход в систему"}
             </h2>
             <p className="text-muted-foreground mt-2">
-              {isRegistering ? "Заполните данные для создания аккаунта" : "Выберите способ входа в систему"}
+              {isRegistering ? "Заполните данные для создания аккаунта" : "Войдите с помощью email и пароля"}
             </p>
           </div>
 
           {!isRegistering ? (
-            <>
-              <div className="grid gap-4">
-                <Button 
-                  size="lg" 
-                  className="h-20 justify-between text-left group px-6 bg-white hover:bg-white border-2 border-transparent hover:border-[#0E8C8C] shadow-sm hover:shadow-md transition-all text-slate-900"
-                  onClick={() => handleLogin("specialist")}
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center text-[#0E8C8C] group-hover:scale-110 transition-transform">
-                      <Stethoscope className="h-6 w-6" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-lg">Я Специалист</div>
-                      <div className="text-xs text-muted-foreground font-medium">Вход для врачей и нутрициологов</div>
-                    </div>
-                  </div>
-                  <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-[#0E8C8C]" />
-                </Button>
-
-                <Button 
-                  size="lg" 
-                  variant="outline"
-                  className="h-20 justify-between text-left group px-6 bg-white hover:bg-white border-2 border-transparent hover:border-emerald-500 shadow-sm hover:shadow-md transition-all text-slate-900"
-                  onClick={() => handleLogin("client")}
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="h-12 w-12 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
-                      <ShieldCheck className="h-6 w-6" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-lg">Я Клиент</div>
-                      <div className="text-xs text-muted-foreground font-medium">Доступ к вашему плану оздоровления</div>
-                    </div>
-                  </div>
-                  <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-emerald-500" />
-                </Button>
+            <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); handleEmailLogin(); }}>
+              <div className="space-y-2">
+                <Label htmlFor="email" className="text-slate-700 font-medium">Email *</Label>
+                <Input 
+                  id="email" 
+                  type="text" 
+                  placeholder="name@clinic.ru" 
+                  className="bg-white border-slate-200 h-12 rounded-xl focus:ring-[#0E8C8C]"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  data-testid="input-email"
+                />
               </div>
-
-              <div className="relative py-4">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-slate-200" />
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password" className="text-slate-700 font-medium">Пароль *</Label>
                 </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-slate-50 px-2 text-muted-foreground font-semibold tracking-wider">или используйте email</span>
-                </div>
-              </div>
-
-              <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); handleLogin("specialist"); }}>
-                <div className="space-y-2">
-                  <Label htmlFor="email" className="text-slate-700 font-medium">Email *</Label>
+                <div className="relative">
                   <Input 
-                    id="email" 
-                    type="email" 
-                    placeholder="name@clinic.ru" 
-                    className="bg-white border-slate-200 h-12 rounded-xl focus:ring-[#0E8C8C]"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    id="password" 
+                    type={showPassword ? "text" : "password"} 
+                    className="bg-white border-slate-200 h-12 rounded-xl pr-10 focus:ring-[#0E8C8C]"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                     required
+                    data-testid="input-password"
                   />
+                  <button 
+                    type="button" 
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="password" title="Пароль" className="text-slate-700 font-medium">Пароль *</Label>
-                    <Button variant="link" size="sm" className="px-0 font-medium text-xs text-[#0E8C8C]">Забыли пароль?</Button>
+              </div>
+              <Button 
+                type="submit" 
+                className="w-full h-12 rounded-xl font-bold bg-[#0E8C8C] hover:bg-[#0C7A7A] transition-colors shadow-lg shadow-[#0E8C8C]/20"
+                disabled={isSubmitting}
+                data-testid="button-login"
+              >
+                {isSubmitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : null}
+                {isSubmitting ? "Вход..." : "Войти в систему"}
+                {!isSubmitting && <ArrowRight className="ml-2 h-4 w-4" />}
+              </Button>
+
+              <div className="mt-4 p-4 bg-white rounded-xl border border-slate-200">
+                <p className="text-xs text-slate-500 font-medium mb-2">Тестовые аккаунты:</p>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="p-2 bg-slate-50 rounded-lg">
+                    <p className="font-semibold text-slate-700 flex items-center gap-1"><Stethoscope className="h-3 w-3" /> Специалист</p>
+                    <p className="text-slate-500 mt-1">specialist / password</p>
                   </div>
-                  <div className="relative">
-                    <Input 
-                      id="password" 
-                      type={showPassword ? "text" : "password"} 
-                      className="bg-white border-slate-200 h-12 rounded-xl pr-10 focus:ring-[#0E8C8C]"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                    />
-                    <button 
-                      type="button" 
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
+                  <div className="p-2 bg-slate-50 rounded-lg">
+                    <p className="font-semibold text-slate-700 flex items-center gap-1"><ShieldCheck className="h-3 w-3" /> Клиент</p>
+                    <p className="text-slate-500 mt-1">client / password</p>
                   </div>
                 </div>
-                <Button type="submit" className="w-full h-12 rounded-xl font-bold bg-[#0E8C8C] hover:bg-[#0C7A7A] transition-colors shadow-lg shadow-[#0E8C8C]/20">
-                  Войти в систему
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </form>
-            </>
+              </div>
+            </form>
           ) : (
             <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); handleRegister(); }}>
+              <div className="space-y-2">
+                <Label className="text-slate-700 font-medium text-xs">Тип аккаунта *</Label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setRegisterRole("specialist")}
+                    className={`p-3 rounded-xl border-2 text-left transition-all ${
+                      registerRole === "specialist" 
+                        ? "border-[#0E8C8C] bg-[#0E8C8C]/5" 
+                        : "border-slate-200 bg-white hover:border-slate-300"
+                    }`}
+                  >
+                    <Stethoscope className={`h-5 w-5 mb-1 ${registerRole === "specialist" ? "text-[#0E8C8C]" : "text-slate-400"}`} />
+                    <p className="text-sm font-semibold">Специалист</p>
+                    <p className="text-[10px] text-slate-500">Врач / Нутрициолог</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRegisterRole("patient")}
+                    className={`p-3 rounded-xl border-2 text-left transition-all ${
+                      registerRole === "patient" 
+                        ? "border-emerald-500 bg-emerald-50" 
+                        : "border-slate-200 bg-white hover:border-slate-300"
+                    }`}
+                  >
+                    <ShieldCheck className={`h-5 w-5 mb-1 ${registerRole === "patient" ? "text-emerald-600" : "text-slate-400"}`} />
+                    <p className="text-sm font-semibold">Клиент</p>
+                    <p className="text-[10px] text-slate-500">Пациент</p>
+                  </button>
+                </div>
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="reg-email" className="text-slate-700 font-medium text-xs">Email *</Label>
                 <Input 
                   id="reg-email" 
                   type="email" 
-                  className="bg-white border-slate-200 h-14 rounded-xl"
+                  className="bg-white border-slate-200 h-12 rounded-xl"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
+                  data-testid="input-reg-email"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="reg-password" className="text-slate-700 font-medium text-xs">Пароль *</Label>
+                <Label htmlFor="reg-password" className="text-slate-700 font-medium text-xs">Пароль * (минимум 6 символов)</Label>
                 <div className="relative">
                   <Input 
                     id="reg-password" 
                     type={showPassword ? "text" : "password"} 
-                    className="bg-white border-slate-200 h-14 rounded-xl pr-10"
+                    className="bg-white border-slate-200 h-12 rounded-xl pr-10"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
+                    minLength={6}
+                    data-testid="input-reg-password"
                   />
                   <button 
                     type="button" 
@@ -264,33 +338,35 @@ export default function Login() {
                   <Label htmlFor="firstName" className="text-slate-700 font-medium text-xs">Имя *</Label>
                   <Input 
                     id="firstName" 
-                    className="bg-white border-slate-200 h-14 rounded-xl"
+                    className="bg-white border-slate-200 h-12 rounded-xl"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
                     required
+                    data-testid="input-firstname"
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="lastName" className="text-slate-700 font-medium text-xs">Фамилия *</Label>
                   <Input 
                     id="lastName" 
-                    className="bg-white border-slate-200 h-14 rounded-xl"
+                    className="bg-white border-slate-200 h-12 rounded-xl"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
                     required
+                    data-testid="input-lastname"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-slate-700 font-medium text-xs block">Телефон *</Label>
+                <Label className="text-slate-700 font-medium text-xs block">Телефон</Label>
                 <div className="phone-input-container">
                   <PhoneInput
                     country={'ru'}
                     value={phone}
                     onChange={setPhone}
-                    containerClass="!w-full !h-14 !rounded-xl overflow-hidden border border-slate-200 bg-white"
-                    inputClass="!w-full !h-14 !bg-transparent !border-none !pl-14 !text-base !font-medium"
+                    containerClass="!w-full !h-12 !rounded-xl overflow-hidden border border-slate-200 bg-white"
+                    inputClass="!w-full !h-12 !bg-transparent !border-none !pl-14 !text-base !font-medium"
                     buttonClass="!bg-slate-100 !border-none !px-3"
                     dropdownClass="!bg-white !rounded-xl !shadow-xl !border-slate-100"
                   />
@@ -303,6 +379,7 @@ export default function Login() {
                   checked={agreed}
                   onCheckedChange={(checked) => setAgreed(checked as boolean)}
                   className="mt-1 border-slate-300 rounded"
+                  data-testid="checkbox-terms"
                 />
                 <Label htmlFor="terms" className="text-sm text-slate-600 leading-relaxed font-normal cursor-pointer">
                   Я согласен с <span className="text-primary font-medium">условиями обслуживания</span> и <span className="text-primary font-medium">политикой конфиденциальности</span>.
@@ -311,12 +388,15 @@ export default function Login() {
 
               <Button 
                 type="submit" 
-                className="w-full h-14 rounded-xl font-bold bg-[#A8CFFF] hover:bg-[#95BDED] text-[#0E8C8C] flex items-center justify-between px-6 group transition-all"
+                className="w-full h-12 rounded-xl font-bold bg-[#0E8C8C] hover:bg-[#0C7A7A] transition-colors shadow-lg shadow-[#0E8C8C]/20"
+                disabled={isSubmitting}
+                data-testid="button-register"
               >
-                <span>Зарегистрироваться</span>
-                <div className="h-8 w-8 rounded-lg bg-white/30 flex items-center justify-center group-hover:translate-x-1 transition-transform">
-                  <ChevronRight className="h-5 w-5" />
-                </div>
+                {isSubmitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : null}
+                {isSubmitting ? "Регистрация..." : "Зарегистрироваться"}
+                {!isSubmitting && <ChevronRight className="ml-2 h-4 w-4" />}
               </Button>
             </form>
           )}
@@ -335,9 +415,9 @@ export default function Login() {
 
             <div className="flex items-center gap-2 text-[11px] text-slate-400 font-medium">
               <a href="#" className="hover:text-slate-600 transition-colors">Поддержка</a>
-              <span className="text-slate-200">• •</span>
+              <span className="text-slate-200">&bull; &bull;</span>
               <a href="#" className="hover:text-slate-600 transition-colors">Условия и Политики</a>
-              <span className="text-slate-200">•</span>
+              <span className="text-slate-200">&bull;</span>
               <a href="#" className="hover:text-slate-600 transition-colors">Импринт</a>
             </div>
           </div>
