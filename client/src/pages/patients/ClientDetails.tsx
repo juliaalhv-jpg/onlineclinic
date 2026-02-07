@@ -41,6 +41,8 @@ export default function ClientDetails() {
   const client = MOCK_CLIENTS.find(p => p.id === id) || MOCK_CLIENTS[0];
   const activeProtocol = MOCK_PROTOCOLS.find(p => p.clientId === client.id);
 
+  const [activeTab, setActiveTab] = useState("overview");
+
   const [notes, setNotes] = useState([
     { id: 1, type: 'public', text: "Не забудьте принимать магний за 30 минут до сна.", date: "Сегодня, 10:00", author: "Александр Иванов" },
     { id: 2, type: 'internal', text: "Подозрение на гипотиреоз. Нужно назначить расширенную панель щитовидной железы.", date: "Вчера, 14:30", author: "Александр Иванов" }
@@ -50,6 +52,12 @@ export default function ClientDetails() {
   const [newNoteType, setNewNoteType] = useState('public');
 
   const handleAction = (label: string, route?: string) => {
+    if (label === "Анкета") {
+      setActiveTab("anketa");
+      // Scroll to tabs if needed, or just let the tab switch happen
+      return;
+    }
+
     if (route) {
       setLocation(route);
     } else {
@@ -151,7 +159,7 @@ export default function ClientDetails() {
           </Card>
 
           <div className="flex-1 w-full min-w-0">
-            <Tabs defaultValue="overview" className="w-full">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="w-full justify-start h-12 bg-background border-b rounded-none p-0 gap-6 overflow-x-auto scrollbar-hide">
                 {["overview", "profile", "notes", "anketa", "labs", "protocols", "timeline", "chat"].map((tab) => (
                   <TabsTrigger 
