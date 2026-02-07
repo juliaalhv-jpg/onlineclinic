@@ -41,47 +41,53 @@ export default function SpecialistDashboard() {
 
         {/* CRM Pipeline Stats */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card className="hover:shadow-md transition-shadow">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Новые лиды</CardTitle>
-              <Badge variant="outline" className="bg-slate-50">CRM</Badge>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">12</div>
-              <p className="text-xs text-muted-foreground mt-1 flex items-center">
-                <span className="text-emerald-600 flex items-center mr-1">
-                  <Plus className="h-3 w-3 mr-0.5" /> 3
-                </span>
-                требуют связи (24ч)
-              </p>
-            </CardContent>
-          </Card>
+          <Link href="/crm">
+            <Card className="hover:shadow-md transition-shadow cursor-pointer">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Новые лиды</CardTitle>
+                <Badge variant="outline" className="bg-slate-50">CRM</Badge>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">12</div>
+                <p className="text-xs text-muted-foreground mt-1 flex items-center">
+                  <span className="text-emerald-600 flex items-center mr-1">
+                    <Plus className="h-3 w-3 mr-0.5" /> 3
+                  </span>
+                  требуют связи (24ч)
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
 
-          <Card className="hover:shadow-md transition-shadow">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Анкеты в работе</CardTitle>
-              <Target className="h-4 w-4 text-amber-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">8</div>
-              <p className="text-xs text-muted-foreground mt-1">
-                4 заполнены на 80%
-              </p>
-            </CardContent>
-          </Card>
+          <Link href="/crm">
+            <Card className="hover:shadow-md transition-shadow cursor-pointer">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Анкеты в работе</CardTitle>
+                <Target className="h-4 w-4 text-amber-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">8</div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  4 заполнены на 80%
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
 
-          <Card className="hover:shadow-md transition-shadow border-primary/20 bg-primary/5">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Активные клиенты</CardTitle>
-              <Badge className="bg-primary/10 text-primary border-primary/20">VIP</Badge>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{DASHBOARD_STATS.activeClients}</div>
-              <p className="text-xs text-muted-foreground mt-1">
-                На сопровождении
-              </p>
-            </CardContent>
-          </Card>
+          <Link href="/crm">
+            <Card className="hover:shadow-md transition-shadow border-primary/20 bg-primary/5 cursor-pointer">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Активные клиенты</CardTitle>
+                <Badge className="bg-primary/10 text-primary border-primary/20">VIP</Badge>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{DASHBOARD_STATS.activeClients}</div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  На сопровождении
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
 
           <Card className="bg-destructive/5 border-destructive/20 hover:shadow-md transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -108,18 +114,20 @@ export default function SpecialistDashboard() {
                   <CardTitle>Воронка CRM</CardTitle>
                   <CardDescription>Статусы потенциальных клиентов</CardDescription>
                 </div>
-                <Button variant="ghost" size="sm" className="text-primary">
-                  Весь канбан <ChevronRight className="ml-1 h-4 w-4" />
-                </Button>
+                <Link href="/crm">
+                  <Button variant="ghost" size="sm" className="text-primary">
+                    Перейти в CRM <ChevronRight className="ml-1 h-4 w-4" />
+                  </Button>
+                </Link>
               </div>
             </CardHeader>
             <CardContent className="p-4 overflow-x-auto">
               <div className="flex gap-4 min-w-[600px]">
-                {['Новый лид', 'Квалифицирован', 'Анкета заполнена', 'Ожидает консультацию', 'КП отправлено'].map((stage, i) => (
+                {['Новый лид', 'Анкеты в работе', 'Активные клиенты'].map((stage, i) => (
                   <div key={stage} className="flex-1 space-y-3">
                     <div className="flex items-center justify-between px-2 py-1 bg-muted/50 rounded text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                       <span>{stage}</span>
-                      <span className="bg-background px-1.5 rounded">{[4, 2, 5, 3, 2][i]}</span>
+                      <span className="bg-background px-1.5 rounded">{[4, 8, 24][i]}</span>
                     </div>
                     <div className="space-y-2">
                        {i === 2 && (

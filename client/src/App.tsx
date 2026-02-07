@@ -13,12 +13,16 @@ import ClientDashboard from "@/pages/dashboard/PatientDashboard";
 import ReferencesGrid from "@/pages/references/ReferencesGrid";
 import ReferenceSupplements from "@/pages/references/Supplements";
 import SpecialistProfile from "@/pages/settings/SpecialistProfile";
+import CRM from "@/pages/crm/CRM";
+import CalendarPage from "@/pages/calendar/Calendar";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Login} />
       <Route path="/dashboard" component={SpecialistDashboard} />
+      <Route path="/crm" component={CRM} />
+      <Route path="/calendar" component={CalendarPage} />
       <Route path="/patients" component={ClientsList} />
       <Route path="/patients/:id" component={ClientDetails} />
       <Route path="/protocols" component={ProtocolBuilder} />

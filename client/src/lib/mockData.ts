@@ -15,9 +15,11 @@ export interface Client {
   id: string;
   fullName: string;
   email: string;
+  phone: string;
   age: number;
   gender: "male" | "female";
-  status: "active" | "archived" | "new";
+  status: "new" | "questionnaire" | "active" | "archived"; 
+  crmStage?: "new_lead" | "questionnaire_in_progress" | "active_client";
   lastVisit: string;
   compliance: number; // 0-100
   diagnosis: string[];
@@ -53,6 +55,20 @@ export interface LabResult {
   url: string; // link to PDF
 }
 
+export type AppointmentType = "initial" | "consultation" | "followup";
+
+export interface Appointment {
+  id: string;
+  clientId: string;
+  title: string;
+  type: AppointmentType;
+  start: Date;
+  end: Date;
+  status: "confirmed" | "pending" | "cancelled";
+  notes?: string;
+  price?: number;
+}
+
 // Current Logged In User (Mock)
 export const CURRENT_SPECIALIST: User = {
   id: "spec-1",
@@ -69,9 +85,11 @@ export const MOCK_CLIENTS: Client[] = [
     id: "pat-1",
     fullName: "Алексей Иванов",
     email: "alex.ivanov@example.com",
+    phone: "+7 999 123 45 67",
     age: 34,
     gender: "male",
     status: "active",
+    crmStage: "active_client",
     lastVisit: "2024-02-01",
     compliance: 85,
     diagnosis: ["Инсулинорезистентность", "Дефицит Витамина D"],
@@ -81,9 +99,11 @@ export const MOCK_CLIENTS: Client[] = [
     id: "pat-2",
     fullName: "Мария Петрова",
     email: "maria.p@example.com",
+    phone: "+7 999 234 56 78",
     age: 28,
     gender: "female",
     status: "new",
+    crmStage: "new_lead",
     lastVisit: "2024-02-05",
     compliance: 0,
     diagnosis: ["Синдром усталости"],
@@ -93,9 +113,11 @@ export const MOCK_CLIENTS: Client[] = [
     id: "pat-3",
     fullName: "Сергей Смирнов",
     email: "s.smirnov@example.com",
+    phone: "+7 999 345 67 89",
     age: 45,
     gender: "male",
     status: "active",
+    crmStage: "questionnaire_in_progress",
     lastVisit: "2024-01-20",
     compliance: 42,
     diagnosis: ["Гипертония", "Стресс"],
@@ -118,6 +140,30 @@ export const MOCK_PROTOCOLS: Protocol[] = [
       { id: "i-3", type: "diet", name: "LCHF", notes: "Исключить сахар, мучное, сладкие фрукты" },
       { id: "i-4", type: "lifestyle", name: "Сон", notes: "Отбой до 23:00" }
     ]
+  }
+];
+
+// Mock Appointments
+export const MOCK_APPOINTMENTS: Appointment[] = [
+  {
+    id: "apt-1",
+    clientId: "pat-1",
+    title: "Повторная консультация",
+    type: "followup",
+    start: new Date(new Date().setHours(10, 0, 0, 0)), // Today 10:00
+    end: new Date(new Date().setHours(11, 0, 0, 0)),
+    status: "confirmed",
+    price: 5000
+  },
+  {
+    id: "apt-2",
+    clientId: "pat-2",
+    title: "Первичная консультация",
+    type: "initial",
+    start: new Date(new Date().setDate(new Date().getDate() + 1)), // Tomorrow
+    end: new Date(new Date().setDate(new Date().getDate() + 1)), 
+    status: "confirmed",
+    price: 7000
   }
 ];
 
