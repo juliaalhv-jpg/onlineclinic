@@ -29,6 +29,7 @@ import BiomarkersReference from "@/pages/references/Biomarkers";
 import LabPanels from "@/pages/references/LabPanels";
 import LifestyleRecommendations from "@/pages/references/LifestyleRecommendations";
 import KnowledgeBase from "@/pages/knowledge/KnowledgeBase";
+import ClientKnowledgeBase from "@/pages/knowledge/ClientKnowledgeBase";
 
 function Router() {
   return (
@@ -54,6 +55,7 @@ function Router() {
       <Route path="/dashboard/client/questionnaire" component={QuestionnairePage} />
       <Route path="/dashboard/client/legal" component={LegalPage} />
       <Route path="/dashboard/client/diary" component={FoodDiaryPage} />
+      <Route path="/dashboard/client/knowledge" component={ClientKnowledgeBase} />
 
       <Route path="/references" component={ReferencesGrid} />
       <Route path="/references/biomarkers" component={BiomarkersReference} />
