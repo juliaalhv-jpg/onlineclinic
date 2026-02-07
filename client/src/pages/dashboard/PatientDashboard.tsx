@@ -8,7 +8,8 @@ import {
   ChevronRight,
   Clock,
   ClipboardList,
-  ShieldCheck
+  ShieldCheck,
+  Utensils
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -93,6 +94,7 @@ export default function ClientDashboard() {
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Card className="hover:shadow-md cursor-pointer transition-all"><CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2"><div className="h-10 w-10 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center"><FileText className="h-5 w-5" /></div><span className="font-medium text-sm text-center">Мои анализы</span></CardContent></Card>
+          <Card className="hover:shadow-md cursor-pointer transition-all" onClick={() => setLocation("/dashboard/client/diary")}><CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2"><div className="h-10 w-10 bg-orange-50 text-orange-600 rounded-full flex items-center justify-center"><Utensils className="h-5 w-5" /></div><span className="font-medium text-sm text-center">Дневник питания</span></CardContent></Card>
           <Card className="hover:shadow-md cursor-pointer transition-all"><CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2"><div className="h-10 w-10 bg-purple-50 text-purple-600 rounded-full flex items-center justify-center"><MessageCircle className="h-5 w-5" /></div><span className="font-medium text-sm text-center">Чат</span></CardContent></Card>
           <Card className="hover:shadow-md cursor-pointer transition-all md:hidden" onClick={() => setLocation("/dashboard/client/legal")}><CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2"><div className="h-10 w-10 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center"><ShieldCheck className="h-5 w-5" /></div><span className="font-medium text-sm text-center">Документы</span></CardContent></Card>
         </div>

@@ -17,6 +17,7 @@ import CRM from "@/pages/crm/CRM";
 import CalendarPage from "@/pages/calendar/Calendar";
 import QuestionnairePage from "@/pages/questionnaire/QuestionnairePage";
 import LegalPage from "@/pages/legal/LegalPage";
+import FoodDiaryPage from "@/pages/diary/FoodDiaryPage";
 
 import BiomarkersReference from "@/pages/references/Biomarkers";
 import LabPanels from "@/pages/references/LabPanels";
@@ -37,6 +38,7 @@ function Router() {
       <Route path="/patient-dashboard" component={ClientDashboard} /> 
       <Route path="/dashboard/client/questionnaire" component={QuestionnairePage} />
       <Route path="/dashboard/client/legal" component={LegalPage} />
+      <Route path="/dashboard/client/diary" component={FoodDiaryPage} />
 
       <Route path="/references" component={ReferencesGrid} />
       <Route path="/references/biomarkers" component={BiomarkersReference} />
