@@ -241,7 +241,70 @@ export const QUESTIONNAIRE_STRUCTURE: QuestionnaireSection[] = [
       { id: "sym_women_menopause_symptoms", text: "Симптомы менопаузы", type: "checkbox", section: "symptoms", options: [
         "Приливы жара", "Сухость влагалища", "Перепады настроения/депрессия", "Бессонница",
         "Ночная потливость", "Чрезмерная потливость в течение дня", "Сухая кожа/волосы", "Низкое либидо"
-      ]}
+      ]},
+      
+      { id: "sym_women_contra_header", text: "Контрацепция и беременность", type: "header", section: "symptoms" },
+      { id: "sym_women_preg", text: "Вы сейчас беременны? (Если да, сколько недель)", type: "text", section: "symptoms" },
+      { id: "sym_women_trying", text: "Вы пытаетесь забеременеть? (Если да, длительность попыток)", type: "text", section: "symptoms" },
+      { id: "sym_women_contra", text: "Используете ли вы противозачаточные таблетки/инъекции или ВМС? (Если да, какой)", type: "text", section: "symptoms" },
+      { id: "sym_women_miscarriage", text: "У вас когда-нибудь был выкидыш?", type: "text", section: "symptoms" },
+      { id: "sym_women_termination", text: "У вас когда-нибудь было прерывание беременности?", type: "text", section: "symptoms" }
+    ]
+  },
+  {
+    id: "appearance",
+    title: "Внешние признаки",
+    questions: [
+      { id: "nails_health", text: "Оцените здоровье ногтей от 1 до 10", type: "number", section: "appearance" },
+      { id: "nails_shellac", text: "Используете ли шеллак для ногтей?", type: "radio", options: ["Да", "Нет"], section: "appearance" },
+      { id: "teeth_health", text: "Оцените здоровье зубов от 1 до 10", type: "number", section: "appearance" },
+      { id: "teeth_implants", text: "Есть ли зубные импланты, коронки?", type: "text", section: "appearance" },
+      { id: "body_implants", text: "Есть ли грудные или иные импланты в теле?", type: "text", section: "appearance" },
+      { id: "cosmetic_proc", text: "К каким косметическим процедурам прибегаете (ботокс, увеличение губ и т.д)?", type: "text", section: "appearance" },
+      { id: "cosmetic_brands", text: "Какие бренды используете в уходовой и декоративной косметике?", type: "text", section: "appearance" },
+      { id: "aroma_candles", text: "Используете ли ароматические свечи?", type: "radio", options: ["Да", "Нет"], section: "appearance" },
+      { id: "pets", text: "Есть ли у вас домашние животные?", type: "text", section: "appearance" }
+    ]
+  },
+  {
+    id: "mental",
+    title: "Ментальное здоровье",
+    questions: [
+      { id: "joy", text: "Что Вас радует в жизни?", type: "text", section: "mental" },
+      { id: "upset", text: "Что Вас расстраивает?", type: "text", section: "mental" },
+      { id: "achievement", text: "Какое самое большое достижение в Вашей жизни?", type: "text", section: "mental" },
+      { id: "share_problems", text: "Делитесь ли Вы своими проблемами с близкими?", type: "radio", options: ["Да", "Нет"], section: "mental" },
+      { id: "motivation", text: "Что Вас мотивирует?", type: "text", section: "mental" },
+      { id: "religion", text: "Вы религиозны?", type: "radio", options: ["Да", "Нет"], section: "mental" },
+      { id: "life_goal", text: "Есть ли у вас пристрастия/цель в жизни?", type: "text", section: "mental" }
+    ]
+  },
+  {
+    id: "mens_health",
+    title: "Мужское здоровье",
+    questions: [
+      { id: "men_partner_header", text: "Напишите про здоровье партнера если планируете беременность", type: "header", section: "mens_health" },
+      { id: "men_partner_diseases", text: "Есть ли хронические заболевания?", type: "text", section: "mens_health" },
+      { id: "men_partner_diet", text: "Как питается партнер?", type: "text", section: "mens_health" },
+      { id: "men_partner_sport", text: "Занимается ли спортом? Каким?", type: "text", section: "mens_health" },
+      { id: "men_partner_job", text: "Какая у него профессия?", type: "text", section: "mens_health" },
+
+      { id: "men_symptoms_header", text: "Отметьте, присутствуют ли следующие симптомы", type: "header", section: "mens_health" },
+      { id: "men_symptoms", text: "Симптомы", type: "checkbox", section: "mens_health", options: [
+        "Низкое либидо", "Потеря мотивации или драйва", "Импотенция", 
+        "Облысение по мужскому типу", "Низкое количество сперматозоидов", "Плохое качество спермы"
+      ]},
+      { id: "men_prostate", text: "Проблемы с предстательной железой или яичками - Пожалуйста, укажите", type: "text", section: "mens_health" }
+    ]
+  },
+  {
+    id: "additional",
+    title: "Дополнительно",
+    questions: [
+      { id: "referral", text: "Как вы узнали обо мне?", type: "text", section: "additional" },
+      { id: "extra_info", text: "Если есть что-то еще, что, по вашему мнению, мы должны знать о вашем текущем состоянии здоровья или истории болезни, укажите это здесь.", type: "text", section: "additional" },
+      { id: "declaration_header", text: "ДЕКЛАРАЦИЯ", type: "header", section: "additional" },
+      { id: "declaration_text", text: "Я заявляю, что предоставленная информация верна, насколько мне известно, и что я не скрываю никакой информации, которая может иметь значение. Разрешаю любые действия по обработке моих ПД...", type: "text", placeholder: "Напишите 'Согласен' для подтверждения", section: "additional" }
     ]
   },
   {
