@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { 
   FileText, 
   Search, 
@@ -9,7 +9,8 @@ import {
   ChevronRight,
   MoreHorizontal,
   ClipboardList,
-  Sparkles
+  Sparkles,
+  Loader2
 } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
@@ -25,35 +26,48 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { MOCK_CLIENTS } from "@/lib/mockData";
 import { Link } from "wouter";
-
-// Mock Synopses Data
-const MOCK_SYNOPSES = MOCK_CLIENTS.map((client, index) => ({
-  id: `syn-${index + 1}`,
-  clientId: client.id,
-  clientName: client.fullName,
-  clientAvatar: client.avatar,
-  date: new Date(2024, 1, 10 - index).toLocaleDateString("ru-RU"),
-  status: index % 3 === 0 ? "completed" : index % 3 === 1 ? "draft" : "review",
-  type: "Синопсис (Первичный)",
-  author: "Александр Иванов"
-}));
-
-// Mock Final Protocols Data
-const MOCK_FINAL_PROTOCOLS = MOCK_CLIENTS.slice(0, 3).map((client, index) => ({
-  id: `proto-final-${index + 1}`,
-  clientId: client.id,
-  clientName: client.fullName,
-  clientAvatar: client.avatar,
-  date: new Date(2024, 1, 15 - index).toLocaleDateString("ru-RU"),
-  status: index === 0 ? "completed" : "draft",
-  type: "Итоговый Протокол Здоровья",
-  author: "Юлия Александровна"
-}));
+import { useQuery } from "@tanstack/react-query";
+import type { Client } from "@shared/schema";
 
 export default function ReportsPage() {
   const [activeTab, setActiveTab] = useState("synopses");
+
+  const { data: clients = [], isLoading } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
+
+  const MOCK_SYNOPSES = useMemo(() => clients.map((client, index) => ({
+    id: `syn-${index + 1}`,
+    clientId: client.id,
+    clientName: client.fullName,
+    clientAvatar: client.avatar,
+    date: new Date(2024, 1, 10 - index).toLocaleDateString("ru-RU"),
+    status: index % 3 === 0 ? "completed" : index % 3 === 1 ? "draft" : "review",
+    type: "Синопсис (Первичный)",
+    author: "Александр Иванов"
+  })), [clients]);
+
+  const MOCK_FINAL_PROTOCOLS = useMemo(() => clients.slice(0, 3).map((client, index) => ({
+    id: `proto-final-${index + 1}`,
+    clientId: client.id,
+    clientName: client.fullName,
+    clientAvatar: client.avatar,
+    date: new Date(2024, 1, 15 - index).toLocaleDateString("ru-RU"),
+    status: index === 0 ? "completed" : "draft",
+    type: "Итоговый Протокол Здоровья",
+    author: "Юлия Александровна"
+  })), [clients]);
+
+  if (isLoading) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center h-[50vh]">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout>
@@ -73,7 +87,6 @@ export default function ReportsPage() {
           </div>
         </div>
 
-        {/* Filters */}
         <div className="flex flex-col md:flex-row gap-4 items-center bg-white p-4 rounded-xl border shadow-sm">
           <div className="relative flex-1 w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -127,7 +140,7 @@ export default function ReportsPage() {
                           <Link href={`/reports/${report.id}`}>
                             <div className="flex items-center gap-3">
                               <div className="h-9 w-9 rounded-full bg-slate-100 overflow-hidden">
-                                <img src={report.clientAvatar} alt="" className="h-full w-full object-cover" />
+                                <img src={report.clientAvatar || ""} alt="" className="h-full w-full object-cover" />
                               </div>
                               <div>
                                 <div className="font-medium text-slate-900 group-hover:text-[#0E8C8C] transition-colors">
@@ -217,7 +230,7 @@ export default function ReportsPage() {
                           <Link href={`/reports/final/${report.id}`}>
                             <div className="flex items-center gap-3">
                               <div className="h-9 w-9 rounded-full bg-slate-100 overflow-hidden">
-                                <img src={report.clientAvatar} alt="" className="h-full w-full object-cover" />
+                                <img src={report.clientAvatar || ""} alt="" className="h-full w-full object-cover" />
                               </div>
                               <div>
                                 <div className="font-medium text-slate-900 group-hover:text-purple-600 transition-colors">

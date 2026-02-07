@@ -14,7 +14,8 @@ import {
   Upload,
   Video,
   Music,
-  File
+  File,
+  Loader2
 } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
@@ -25,14 +26,51 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { MOCK_LESSONS, KnowledgeBaseLesson } from "@/lib/mockData";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { Lesson } from "@shared/schema";
+
+type LessonForm = Partial<Lesson> & { files?: { name: string; url: string }[] };
 
 export default function KnowledgeBase() {
   const { toast } = useToast();
-  const [lessons, setLessons] = useState<KnowledgeBaseLesson[]>(MOCK_LESSONS);
   const [searchTerm, setSearchTerm] = useState("");
   const [isEditing, setIsEditing] = useState(false);
-  const [currentLesson, setCurrentLesson] = useState<Partial<KnowledgeBaseLesson>>({});
+  const [currentLesson, setCurrentLesson] = useState<LessonForm>({});
+
+  const { data: lessons = [], isLoading } = useQuery<Lesson[]>({
+    queryKey: ["/api/lessons"],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: LessonForm) => {
+      await apiRequest("POST", "/api/lessons", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/lessons"] });
+      toast({ title: "Урок создан" });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: LessonForm }) => {
+      await apiRequest("PATCH", `/api/lessons/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/lessons"] });
+      toast({ title: "Урок обновлен" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/lessons/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/lessons"] });
+      toast({ title: "Урок удален" });
+    },
+  });
 
   const filteredLessons = lessons.filter(l => 
     l.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -46,27 +84,19 @@ export default function KnowledgeBase() {
     }
 
     if (currentLesson.id) {
-      setLessons(lessons.map(l => l.id === currentLesson.id ? currentLesson as KnowledgeBaseLesson : l));
-      toast({ title: "Урок обновлен" });
+      updateMutation.mutate({ id: currentLesson.id, data: currentLesson });
     } else {
-      const newLesson = {
-        ...currentLesson,
-        id: `kb-${Date.now()}`,
-        files: currentLesson.files || []
-      } as KnowledgeBaseLesson;
-      setLessons([...lessons, newLesson]);
-      toast({ title: "Урок создан" });
+      createMutation.mutate(currentLesson);
     }
     setIsEditing(false);
     setCurrentLesson({});
   };
 
   const handleDelete = (id: string) => {
-    setLessons(lessons.filter(l => l.id !== id));
-    toast({ title: "Урок удален" });
+    deleteMutation.mutate(id);
   };
 
-  const handleEdit = (lesson: KnowledgeBaseLesson) => {
+  const handleEdit = (lesson: Lesson) => {
     setCurrentLesson({ ...lesson });
     setIsEditing(true);
   };
@@ -81,10 +111,19 @@ export default function KnowledgeBase() {
     setIsEditing(true);
   };
 
+  if (isLoading) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center h-[50vh]">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </MainLayout>
+    );
+  }
+
   return (
     <MainLayout>
       <div className="space-y-6 h-[calc(100vh-8rem)] flex flex-col">
-        {/* Header */}
         <div className="flex items-center justify-between shrink-0">
           <div className="flex items-center gap-4">
             <Link href="/dashboard">
@@ -104,7 +143,6 @@ export default function KnowledgeBase() {
         </div>
 
         <div className="flex-1 grid grid-cols-12 gap-6 min-h-0">
-          {/* List */}
           <Card className="col-span-4 flex flex-col h-full border-r shadow-none rounded-none md:rounded-lg overflow-hidden">
             <div className="p-4 border-b">
               <div className="relative">
@@ -134,14 +172,13 @@ export default function KnowledgeBase() {
                     <Badge variant="secondary" className="text-[10px] h-5">{lesson.category}</Badge>
                     {lesson.videoUrl && <Video className="h-3 w-3" />}
                     {lesson.audioUrl && <Music className="h-3 w-3" />}
-                    {lesson.files && lesson.files.length > 0 && <File className="h-3 w-3" />}
+                    {lesson.files && (lesson.files as any[]).length > 0 && <File className="h-3 w-3" />}
                   </div>
                 </div>
               ))}
             </div>
           </Card>
 
-          {/* Editor / Preview */}
           <Card className="col-span-8 h-full bg-muted/10 shadow-inner overflow-y-auto">
             {isEditing ? (
               <CardContent className="p-6 space-y-6">
@@ -195,9 +232,9 @@ export default function KnowledgeBase() {
                         Загрузить файл
                       </Button>
                     </div>
-                    {currentLesson.files && currentLesson.files.length > 0 && (
+                    {currentLesson.files && (currentLesson.files as any[]).length > 0 && (
                       <div className="flex flex-wrap gap-2 mt-2">
-                        {currentLesson.files.map((f, idx) => (
+                        {(currentLesson.files as any[]).map((f: any, idx: number) => (
                           <Badge key={idx} variant="outline" className="pl-1 pr-2 py-1 flex items-center gap-1">
                             <FileText className="h-3 w-3" /> {f.name}
                           </Badge>

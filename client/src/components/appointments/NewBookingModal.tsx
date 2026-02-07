@@ -5,13 +5,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { MOCK_CLIENTS, AppointmentType } from "@/lib/mockData";
-import { Calendar as CalendarIcon, Clock, CreditCard, ChevronDown, User, Plus, X } from "lucide-react";
+import { Calendar as CalendarIcon, Clock, CreditCard, ChevronDown, User, Plus, X, Loader2 } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
 import { ru } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import type { Client } from "@shared/schema";
+
+type AppointmentType = "initial" | "consultation" | "followup";
 
 interface NewBookingModalProps {
   open: boolean;
@@ -23,10 +26,12 @@ export default function NewBookingModal({ open, onOpenChange }: NewBookingModalP
   const [selectedClient, setSelectedClient] = useState<string>("");
   const [appointmentType, setAppointmentType] = useState<AppointmentType>("initial");
   const [services, setServices] = useState<string[]>([]);
+
+  const { data: clients = [], isLoading } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
   
   const handleAddService = () => {
-    // Ideally this would open a service selector
-    // For now we just simulate adding a service based on type
     const serviceName = appointmentType === 'initial' ? 'Первичная консультация' : 
                         appointmentType === 'followup' ? 'Повторная консультация' : 'Консультация';
     if (!services.includes(serviceName)) {
@@ -38,7 +43,6 @@ export default function NewBookingModal({ open, onOpenChange }: NewBookingModalP
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-5xl p-0 overflow-hidden h-[90vh] flex flex-col sm:flex-row gap-0">
         
-        {/* Left Side: Form */}
         <div className="flex-1 p-6 space-y-6 overflow-y-auto bg-slate-50/50">
           <div className="flex items-center justify-between">
             <DialogTitle className="text-xl font-bold">Новое бронирование</DialogTitle>
@@ -86,9 +90,15 @@ export default function NewBookingModal({ open, onOpenChange }: NewBookingModalP
                    </div>
                  </SelectTrigger>
                  <SelectContent>
-                   {MOCK_CLIENTS.map(client => (
-                     <SelectItem key={client.id} value={client.id}>{client.fullName}</SelectItem>
-                   ))}
+                   {isLoading ? (
+                     <div className="flex items-center justify-center p-2">
+                       <Loader2 className="h-4 w-4 animate-spin" />
+                     </div>
+                   ) : (
+                     clients.map(client => (
+                       <SelectItem key={client.id} value={client.id}>{client.fullName}</SelectItem>
+                     ))
+                   )}
                  </SelectContent>
                </Select>
             </div>
@@ -103,7 +113,6 @@ export default function NewBookingModal({ open, onOpenChange }: NewBookingModalP
           </div>
         </div>
 
-        {/* Right Side: Summary */}
         <div className="w-[350px] bg-white border-l p-6 flex flex-col justify-between shadow-xl z-10">
           <div className="space-y-6">
             <h3 className="font-bold text-lg">Итого</h3>

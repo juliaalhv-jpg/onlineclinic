@@ -6,22 +6,27 @@ import {
   Share2,
   Calendar,
   User,
-  FileText
+  FileText,
+  Activity,
+  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { MOCK_CLIENTS } from "@/lib/mockData";
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import type { Client } from "@shared/schema";
 
-// Reusing the structure from QuestionnaireReview but as a static report view
 export default function SynopsisReport() {
   const { id } = useParams();
-  // In a real app, we'd fetch the specific report by ID. 
-  // For mock, we'll just use the first client or find one if the ID looks like a client ID.
+
+  const { data: clients = [], isLoading } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
+
   const clientId = id?.replace('syn-', '') || "1"; 
-  const client = MOCK_CLIENTS.find(c => c.id === clientId) || MOCK_CLIENTS[0];
+  const client = clients.find(c => c.id === clientId) || clients[0];
   
   const reportDate = new Date().toLocaleDateString("ru-RU", { 
     year: 'numeric', 
@@ -29,11 +34,18 @@ export default function SynopsisReport() {
     day: 'numeric' 
   });
 
+  if (isLoading || !client) {
+    return (
+      <div className="min-h-screen bg-slate-50/50 flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50/50 p-8 font-sans">
       <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-500">
         
-        {/* Toolbar */}
         <div className="flex items-center justify-between no-print">
           <Link href="/reports">
             <Button variant="ghost" className="gap-2">
@@ -57,9 +69,7 @@ export default function SynopsisReport() {
           </div>
         </div>
 
-        {/* Report Paper */}
         <div className="bg-white shadow-lg border border-slate-200 rounded-xl overflow-hidden min-h-[1000px]">
-          {/* Report Header */}
           <div className="bg-slate-900 text-white p-8 md:p-12">
             <div className="flex justify-between items-start">
               <div>
@@ -97,10 +107,8 @@ export default function SynopsisReport() {
             </div>
           </div>
 
-          {/* Report Content */}
           <div className="p-8 md:p-12 space-y-10">
             
-            {/* Section 1: Synopsis Data */}
             <section>
               <h2 className="text-2xl font-bold text-slate-900 border-b pb-2 mb-6 flex items-center gap-3">
                 <FileText className="h-6 w-6 text-[#0E8C8C]" />
@@ -141,7 +149,6 @@ export default function SynopsisReport() {
               </div>
             </section>
 
-            {/* Section 2: Functional Matrix */}
             <section>
               <h2 className="text-2xl font-bold text-slate-900 border-b pb-2 mb-6 flex items-center gap-3">
                 <div className="h-6 w-6 rounded bg-purple-100 flex items-center justify-center text-purple-600 font-bold text-xs">FM</div>
@@ -176,7 +183,6 @@ export default function SynopsisReport() {
               </div>
             </section>
 
-            {/* Section 3: Systems & Plan */}
             <section>
               <h2 className="text-2xl font-bold text-slate-900 border-b pb-2 mb-6 flex items-center gap-3">
                 <Calendar className="h-6 w-6 text-[#0E8C8C]" />
@@ -215,7 +221,6 @@ export default function SynopsisReport() {
               </div>
             </section>
 
-            {/* Footer */}
             <div className="mt-12 pt-8 border-t flex justify-between items-center text-sm text-slate-500">
               <div>
                 Сформировано автоматически системой "Онлайн КЛИНИКА"

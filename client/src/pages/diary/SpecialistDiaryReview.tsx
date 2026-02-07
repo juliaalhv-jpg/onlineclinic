@@ -17,7 +17,8 @@ import {
   ClipboardList,
   ChevronRight,
   Scale,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +28,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
-import { MOCK_DIARY_ENTRIES, DiaryEntry } from "@/lib/mockData";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { DiaryEntry } from "@shared/schema";
 import { format } from "date-fns";
 import { ru } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
@@ -36,15 +39,30 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 
 export default function SpecialistDiaryReview() {
   const { toast } = useToast();
-  const [entries, setEntries] = useState<DiaryEntry[]>(MOCK_DIARY_ENTRIES);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedEntry, setSelectedEntry] = useState<DiaryEntry | null>(null);
   const [analysisText, setAnalysisText] = useState<string>("");
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [location] = useLocation();
-  const [date, setDate] = useState<Date | undefined>(new Date(2024, 1, 5)); // Default to mock date
+  const [date, setDate] = useState<Date | undefined>(new Date());
 
-  // Parse search params manually since wouter doesn't have useSearch hook in this version
+  const { data: entries = [], isLoading } = useQuery<DiaryEntry[]>({
+    queryKey: ["/api/diary"],
+  });
+
+  const saveAnalysisMutation = useMutation({
+    mutationFn: async ({ entryId, analysis }: { entryId: string; analysis: string }) => {
+      await apiRequest("PATCH", `/api/diary/${entryId}`, { specialistAnalysis: analysis });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/diary"] });
+      toast({
+        title: "Анализ отправлен",
+        description: "Ваш комментарий сохранен и доступен клиенту.",
+      });
+    },
+  });
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const searchParam = params.get("search");
@@ -61,24 +79,14 @@ export default function SpecialistDiaryReview() {
         setDate(new Date(matching[0].date));
       }
     } else if (entries.length > 0 && !selectedEntry) {
-       // Default select first
        setSelectedEntry(entries[0]);
        setAnalysisText(entries[0].specialistAnalysis || "");
        setDate(new Date(entries[0].date));
     }
   }, [location, entries]);
 
-  // Update selected entry when date changes
   useEffect(() => {
     if (!date) return;
-    
-    // Find entry for selected date and filtered client
-    // For demo purposes, we just find any entry on that date matching search if exists
-    // Ideally we filter by client ID first.
-    // Let's assume we are viewing a specific client if filtered, or just browsing all.
-    
-    // Simplification for prototype: If searchTerm is set, we look for that client's entry on that date.
-    // If not, we just look for ANY entry on that date.
     
     const formattedDate = date.toISOString().split('T')[0];
     
@@ -92,9 +100,6 @@ export default function SpecialistDiaryReview() {
         setSelectedEntry(entry);
         setAnalysisText(entry.specialistAnalysis || "");
     } else {
-        // If no entry exists for this date, we might want to clear or show empty state
-        // For the prototype to feel "alive", we can keep the previous one or clear.
-        // Let's clear to show "No entry".
         setSelectedEntry(null);
         setAnalysisText("");
     }
@@ -104,7 +109,6 @@ export default function SpecialistDiaryReview() {
 
   const handleAiAnalyze = () => {
     setIsAiLoading(true);
-    // Mock AI delay
     setTimeout(() => {
       const mockAnalysis = `
 Хороший баланс белков и овощей. Стоит добавить немного больше сложных углеводов в обед.
@@ -125,23 +129,24 @@ export default function SpecialistDiaryReview() {
 
   const handleSaveAnalysis = () => {
     if (!selectedEntry) return;
-    
-    setEntries(prev => prev.map(entry => 
-      entry.id === selectedEntry.id ? { ...entry, specialistAnalysis: analysisText } : entry
-    ));
-    toast({
-      title: "Анализ отправлен",
-      description: "Ваш комментарий сохранен и доступен клиенту.",
-    });
+    saveAnalysisMutation.mutate({ entryId: selectedEntry.id, analysis: analysisText });
   };
 
   const getMealPhoto = (entry: DiaryEntry, type: string) => {
-    return entry.mealPhotos?.find(p => p.mealType === type)?.url;
+    return (entry.mealPhotos as any[])?.find((p: any) => p.mealType === type)?.url;
   };
 
   const getMealWeight = (entry: DiaryEntry, type: string) => {
-    return entry.portionWeights?.find(p => p.mealType === type)?.weight;
+    return (entry.portionWeights as any[])?.find((p: any) => p.mealType === type)?.weight;
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-24">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -233,7 +238,6 @@ export default function SpecialistDiaryReview() {
           
           <CardContent className="p-0">
             <div className="grid md:grid-cols-2 min-h-[500px]">
-              {/* LEFT COLUMN: RATION */}
               <div className="p-6 md:p-8 space-y-8 border-r">
                 <h3 className="font-semibold text-lg text-slate-900 flex items-center gap-2">
                   <Utensils className="h-5 w-5 text-slate-400" />
@@ -241,7 +245,6 @@ export default function SpecialistDiaryReview() {
                 </h3>
                 
                 <div className="space-y-6">
-                  {/* Breakfast */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
@@ -272,7 +275,6 @@ export default function SpecialistDiaryReview() {
                     </div>
                   </div>
 
-                  {/* Lunch */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
@@ -303,7 +305,6 @@ export default function SpecialistDiaryReview() {
                     </div>
                   </div>
 
-                  {/* Dinner */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
@@ -334,7 +335,6 @@ export default function SpecialistDiaryReview() {
                     </div>
                   </div>
 
-                  {/* Snacks */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
@@ -365,7 +365,6 @@ export default function SpecialistDiaryReview() {
                     </div>
                   </div>
 
-                  {/* Drinks */}
                   <div className="space-y-2">
                     <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
                       <Coffee className="h-4 w-4 text-blue-400" /> Напитки
@@ -384,7 +383,6 @@ export default function SpecialistDiaryReview() {
                 </div>
               </div>
 
-              {/* RIGHT COLUMN: ANALYSIS */}
               <div className="p-6 md:p-8 bg-slate-50/30 flex flex-col">
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="font-semibold text-lg text-slate-900 flex items-center gap-2">
@@ -413,7 +411,12 @@ export default function SpecialistDiaryReview() {
                 </div>
 
                 <div className="flex-end pt-2">
-                  <Button onClick={handleSaveAnalysis} className="px-8 bg-[#0E8C8C] hover:bg-[#0C7A7A]">
+                  <Button 
+                    onClick={handleSaveAnalysis} 
+                    className="px-8 bg-[#0E8C8C] hover:bg-[#0C7A7A]"
+                    disabled={saveAnalysisMutation.isPending}
+                  >
+                    {saveAnalysisMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                     Отправить клиенту
                   </Button>
                 </div>

@@ -5,21 +5,42 @@ import {
   AlertTriangle, 
   Plus, 
   ChevronRight,
-  Target
+  Target,
+  Loader2
 } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DASHBOARD_STATS } from "@/lib/mockData";
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+
+interface DashboardStats {
+  activeClients: number;
+  newConsultations: number;
+  pendingAnalyses: number;
+  lowCompliance: number;
+}
 
 export default function SpecialistDashboard() {
+  const { data: stats, isLoading } = useQuery<DashboardStats>({
+    queryKey: ["/api/dashboard/stats"],
+  });
+
+  if (isLoading || !stats) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center h-[50vh]">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </MainLayout>
+    );
+  }
+
   return (
     <MainLayout>
       <div className="space-y-8">
         
-        {/* Welcome & CRM Funnel Overview */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Рабочий стол</h1>
@@ -39,7 +60,6 @@ export default function SpecialistDashboard() {
           </div>
         </div>
 
-        {/* CRM Pipeline Stats */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Link href="/crm">
             <Card className="hover:shadow-md transition-shadow cursor-pointer">
@@ -81,7 +101,7 @@ export default function SpecialistDashboard() {
                 <Badge className="bg-primary/10 text-primary border-primary/20">VIP</Badge>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{DASHBOARD_STATS.activeClients}</div>
+                <div className="text-2xl font-bold">{stats.activeClients}</div>
                 <p className="text-xs text-muted-foreground mt-1">
                   На сопровождении
                 </p>
@@ -95,7 +115,7 @@ export default function SpecialistDashboard() {
               <AlertTriangle className="h-4 w-4 text-destructive" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-destructive">{DASHBOARD_STATS.lowCompliance + 1}</div>
+              <div className="text-2xl font-bold text-destructive">{stats.lowCompliance + 1}</div>
               <p className="text-xs text-destructive/80 mt-1">
                 Низкий комплаенс или симптомы
               </p>
@@ -103,10 +123,8 @@ export default function SpecialistDashboard() {
           </Card>
         </div>
 
-        {/* Main Content Area: CRM Funnel & Alerts */}
         <div className="grid gap-8 md:grid-cols-12">
           
-          {/* CRM Funnel View (Mini Kanban) */}
           <Card className="col-span-8 shadow-sm">
             <CardHeader className="px-6 py-5 border-b">
               <div className="flex items-center justify-between">
@@ -154,7 +172,6 @@ export default function SpecialistDashboard() {
             </CardContent>
           </Card>
 
-          {/* Activity & Alerts */}
           <div className="col-span-4 space-y-6">
             <Card className="border-destructive/20 bg-destructive/5">
               <CardHeader className="pb-2">

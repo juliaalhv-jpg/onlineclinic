@@ -10,7 +10,8 @@ import {
   ClipboardList,
   ShieldCheck,
   Utensils,
-  BookOpen
+  BookOpen,
+  Loader2
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -18,16 +19,38 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { MOCK_PROTOCOLS, MOCK_CLIENTS, MOCK_LESSONS } from "@/lib/mockData";
+import { useQuery } from "@tanstack/react-query";
+import type { Client, Protocol, Lesson } from "@shared/schema";
 
 export default function ClientDashboard() {
   const [location, setLocation] = useLocation();
-  const client = MOCK_CLIENTS[0];
-  const protocol = MOCK_PROTOCOLS.find(p => p.clientId === client.id);
+
+  const { data: clients = [], isLoading: isLoadingClients } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
+
+  const { data: protocols = [] } = useQuery<Protocol[]>({
+    queryKey: ["/api/protocols"],
+  });
+
+  const { data: lessons = [] } = useQuery<Lesson[]>({
+    queryKey: ["/api/lessons"],
+  });
+
+  const client = clients.find(c => c.id === "pat-1") || clients[0];
+  const protocol = client ? protocols.find(p => p.clientId === client.id) : undefined;
   
-  const accessibleLessons = MOCK_LESSONS.filter(l => 
+  const accessibleLessons = client ? lessons.filter(l => 
     client.accessibleLessons?.includes(l.id)
-  );
+  ) : [];
+
+  if (isLoadingClients || !client) {
+    return (
+      <div className="min-h-screen bg-slate-50 font-sans flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans">
@@ -49,7 +72,7 @@ export default function ClientDashboard() {
               <p className="text-xs text-muted-foreground">Клиент</p>
             </div>
             <Avatar className="h-8 w-8">
-              <AvatarImage src={client.avatar} />
+              <AvatarImage src={client.avatar || undefined} />
               <AvatarFallback>АИ</AvatarFallback>
             </Avatar>
           </div>
@@ -103,7 +126,6 @@ export default function ClientDashboard() {
           <Card className="hover:shadow-md cursor-pointer transition-all"><CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2"><div className="h-10 w-10 bg-purple-50 text-purple-600 rounded-full flex items-center justify-center"><MessageCircle className="h-5 w-5" /></div><span className="font-medium text-sm text-center">Чат</span></CardContent></Card>
           <Card className="hover:shadow-md cursor-pointer transition-all md:hidden" onClick={() => setLocation("/dashboard/client/legal")}><CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2"><div className="h-10 w-10 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center"><ShieldCheck className="h-5 w-5" /></div><span className="font-medium text-sm text-center">Документы</span></CardContent></Card>
           
-          {/* Lessons Card (Hidden on mobile grid since it's shown in list, but visible here for consistency if needed or use separate section) */}
            <Card className="hidden md:flex hover:shadow-md cursor-pointer transition-all flex-col justify-center" onClick={() => setLocation("/dashboard/client/knowledge")}>
             <CardContent className="p-4 flex flex-col items-center justify-center h-32 space-y-2">
               <div className="h-10 w-10 bg-cyan-50 text-cyan-600 rounded-full flex items-center justify-center">
@@ -114,9 +136,7 @@ export default function ClientDashboard() {
           </Card>
         </div>
 
-        {/* Lessons Section (Full Width next to Chat in desktop view - requested layout change) */}
         <div className="flex flex-col md:flex-row gap-4">
-           {/* Chat (Placeholder for now, taking 1/3) */}
            <Card className="flex-1 md:w-1/3">
              <CardHeader className="pb-2">
                <CardTitle className="text-lg flex items-center gap-2">
@@ -128,7 +148,6 @@ export default function ClientDashboard() {
              </CardContent>
            </Card>
 
-           {/* Accessible Lessons */}
            <Card className="flex-[2] flex flex-col">
              <CardHeader className="pb-2">
                <CardTitle className="text-lg flex items-center gap-2">
@@ -171,7 +190,7 @@ export default function ClientDashboard() {
               <CardTitle className="text-base">{protocol?.title || "Базовый протокол"}</CardTitle>
             </CardHeader>
             <CardContent className="p-0 divide-y">
-              {protocol?.items.slice(0, 3).map((item) => (
+              {protocol?.items?.slice(0, 3).map((item: any) => (
                 <div key={item.id} className="flex items-center p-4 gap-3">
                   <div className={`h-8 w-8 rounded-full border flex items-center justify-center ${item.type === 'supplement' ? 'bg-orange-50 text-orange-600' : 'bg-blue-50 text-blue-600'}`}>
                     {item.type === 'supplement' ? <Activity className="h-4 w-4" /> : <Clock className="h-4 w-4" />}

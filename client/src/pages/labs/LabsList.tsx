@@ -6,7 +6,8 @@ import {
   Clock, 
   AlertCircle,
   CheckCircle2,
-  MoreHorizontal
+  MoreHorizontal,
+  Loader2
 } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
@@ -22,23 +23,59 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { MOCK_CLIENTS } from "@/lib/mockData";
 import { Link, useLocation } from "wouter";
-
-// Mock data for labs registry
-const MOCK_LAB_REPORTS = MOCK_CLIENTS.map((client, index) => ({
-  id: `lab-${index + 1}`,
-  clientId: client.id,
-  clientName: client.fullName,
-  clientAvatar: client.avatar,
-  date: new Date(2024, 1, 15 - index).toLocaleDateString("ru-RU"),
-  title: index % 2 === 0 ? "Расширенная биохимия + Щитовидная железа" : "Общий анализ крови + Ферритин",
-  status: index % 3 === 0 ? "analyzed" : index % 3 === 1 ? "new" : "processing",
-  alerts: index % 2 === 0 ? 3 : 0
-}));
+import { useQuery } from "@tanstack/react-query";
+import type { Client, LabResult } from "@shared/schema";
+import { useMemo } from "react";
 
 export default function LabsList() {
   const [_, setLocation] = useLocation();
+
+  const { data: clients = [], isLoading: isLoadingClients } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
+
+  const { data: labs = [], isLoading: isLoadingLabs } = useQuery<LabResult[]>({
+    queryKey: ["/api/labs"],
+  });
+
+  const labReports = useMemo(() => {
+    if (labs.length > 0) {
+      return labs.map((lab, index) => {
+        const client = clients.find(c => c.id === lab.clientId);
+        return {
+          id: lab.id,
+          clientId: lab.clientId,
+          clientName: client?.fullName || "Неизвестный",
+          clientAvatar: client?.avatar,
+          date: lab.date,
+          title: lab.name,
+          status: lab.status === "pending" ? "new" : "analyzed",
+          alerts: index % 2 === 0 ? 3 : 0,
+        };
+      });
+    }
+    return clients.map((client, index) => ({
+      id: `lab-${index + 1}`,
+      clientId: client.id,
+      clientName: client.fullName,
+      clientAvatar: client.avatar,
+      date: new Date(2024, 1, 15 - index).toLocaleDateString("ru-RU"),
+      title: index % 2 === 0 ? "Расширенная биохимия + Щитовидная железа" : "Общий анализ крови + Ферритин",
+      status: index % 3 === 0 ? "analyzed" : index % 3 === 1 ? "new" : "processing",
+      alerts: index % 2 === 0 ? 3 : 0,
+    }));
+  }, [clients, labs]);
+
+  if (isLoadingClients || isLoadingLabs) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center h-[50vh]">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout>
@@ -55,7 +92,6 @@ export default function LabsList() {
           </div>
         </div>
 
-        {/* Filters */}
         <div className="flex flex-col md:flex-row gap-4 items-center bg-white p-4 rounded-xl border shadow-sm">
           <div className="relative flex-1 w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -68,7 +104,6 @@ export default function LabsList() {
           </div>
         </div>
 
-        {/* Registry Table */}
         <Card className="border-t-4 border-t-blue-600 shadow-md">
           <CardHeader className="border-b bg-slate-50/30">
             <div className="flex items-center justify-between">
@@ -91,7 +126,7 @@ export default function LabsList() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {MOCK_LAB_REPORTS.map((report) => (
+                {labReports.map((report) => (
                   <TableRow 
                     key={report.id} 
                     className="cursor-pointer hover:bg-slate-50/50 group"
@@ -100,7 +135,7 @@ export default function LabsList() {
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar className="h-9 w-9 border border-slate-200">
-                          <AvatarImage src={report.clientAvatar} />
+                          <AvatarImage src={report.clientAvatar || undefined} />
                           <AvatarFallback>{report.clientName[0]}</AvatarFallback>
                         </Avatar>
                         <div>

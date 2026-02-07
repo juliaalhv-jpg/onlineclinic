@@ -9,7 +9,8 @@ import {
   MoreHorizontal,
   Phone,
   Calendar,
-  Clock
+  Clock,
+  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,8 +31,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MOCK_CLIENTS, Client } from "@/lib/mockData";
 import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import type { Client } from "@shared/schema";
 
 const STAGES = [
   { id: "new_lead", label: "Новый лид", color: "bg-blue-100 text-blue-700" },
@@ -43,13 +45,27 @@ export default function CRM() {
   const [_, setLocation] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
 
+  const { data: clients = [], isLoading } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
+
   const getClientsByStage = (stageId: string) => {
-    return MOCK_CLIENTS.filter(client => 
+    return clients.filter(client => 
       client.crmStage === stageId && 
       (client.fullName.toLowerCase().includes(searchTerm.toLowerCase()) || 
        client.email.toLowerCase().includes(searchTerm.toLowerCase()))
     );
   };
+
+  if (isLoading) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center h-[50vh]">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout>
@@ -99,7 +115,7 @@ export default function CRM() {
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9 border border-slate-100">
-                            <AvatarImage src={client.avatar} />
+                            <AvatarImage src={client.avatar || undefined} />
                             <AvatarFallback>{client.fullName[0]}</AvatarFallback>
                           </Avatar>
                           <div>
@@ -116,7 +132,7 @@ export default function CRM() {
                         </div>
                         <div className="bg-slate-50 p-2 rounded border border-slate-100 flex items-center gap-2 text-slate-600">
                            <Calendar className="h-3 w-3" />
-                           <span>{new Date(client.lastVisit).toLocaleDateString()}</span>
+                           <span>{client.lastVisit ? new Date(client.lastVisit).toLocaleDateString() : "-"}</span>
                         </div>
                       </div>
                       

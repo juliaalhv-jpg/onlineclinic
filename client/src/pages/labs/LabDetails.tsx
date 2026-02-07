@@ -7,17 +7,18 @@ import {
   Printer, 
   AlertTriangle,
   Info,
-  ArrowRight
+  ArrowRight,
+  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MainLayout } from "@/components/layout/MainLayout";
-import { MOCK_CLIENTS } from "@/lib/mockData";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
+import { useQuery } from "@tanstack/react-query";
+import type { Client } from "@shared/schema";
 
-// Mock data for the detailed table based on the screenshot
 const MOCK_LAB_DETAILS = [
   {
     indicator: "Ферритин",
@@ -95,14 +96,27 @@ const MOCK_LAB_DETAILS = [
 
 export default function LabDetails() {
   const { id } = useParams();
-  const clientId = "1"; // Mock ID for demo
-  const client = MOCK_CLIENTS[0];
+
+  const { data: clients = [], isLoading } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
+
+  const client = clients[0];
+
+  if (isLoading || !client) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center h-[50vh]">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout>
       <div className="space-y-6 animate-in fade-in duration-500 pb-20">
         
-        {/* Header */}
         <div className="flex flex-col gap-4">
           <Link href="/labs">
             <a className="text-sm text-muted-foreground hover:text-primary flex items-center gap-1 w-fit">
@@ -113,7 +127,7 @@ export default function LabDetails() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
              <div className="flex items-center gap-4">
                <Avatar className="h-16 w-16 border-2 border-white shadow-sm">
-                 <AvatarImage src={client.avatar} />
+                 <AvatarImage src={client.avatar || undefined} />
                  <AvatarFallback>{client.fullName[0]}</AvatarFallback>
                </Avatar>
                <div>
@@ -143,7 +157,6 @@ export default function LabDetails() {
           </div>
         </div>
 
-        {/* AI Insight Card */}
         <Card className="bg-indigo-50/50 border-indigo-100">
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
@@ -161,7 +174,6 @@ export default function LabDetails() {
           </CardContent>
         </Card>
 
-        {/* Results Table */}
         <Card className="shadow-sm border-slate-200 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">

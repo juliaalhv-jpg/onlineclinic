@@ -17,7 +17,8 @@ import {
   Trash2,
   Eye,
   EyeOff,
-  Utensils
+  Utensils,
+  Loader2
 } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
@@ -27,11 +28,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
-import { MOCK_CLIENTS, MOCK_PROTOCOLS, MOCK_LESSONS } from "@/lib/mockData";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { Client, Protocol, Lesson, ClientNote } from "@shared/schema";
 
 import { QuestionnaireReview } from "./components/QuestionnaireReview";
 import { AddAnalysisDialog } from "./components/AddAnalysisDialog";
@@ -40,34 +43,71 @@ export default function ClientDetails() {
   const { id } = useParams();
   const [_, setLocation] = useLocation();
   const { toast } = useToast();
-  const client = MOCK_CLIENTS.find(p => p.id === id) || MOCK_CLIENTS[0];
-  const activeProtocol = MOCK_PROTOCOLS.find(p => p.clientId === client.id);
+
+  const { data: client, isLoading: isClientLoading } = useQuery<Client>({
+    queryKey: [`/api/clients/${id}`],
+  });
+
+  const { data: protocols = [] } = useQuery<Protocol[]>({
+    queryKey: [`/api/protocols/client/${id}`],
+  });
+
+  const { data: lessons = [] } = useQuery<Lesson[]>({
+    queryKey: ["/api/lessons"],
+  });
+
+  const { data: notes = [], isLoading: isNotesLoading } = useQuery<ClientNote[]>({
+    queryKey: [`/api/notes/${id}`],
+  });
+
+  const activeProtocol = protocols.find(p => p.status === "active");
 
   const [activeTab, setActiveTab] = useState("anketa");
-  const [accessibleLessons, setAccessibleLessons] = useState<string[]>(client.accessibleLessons || []);
   const [isAnalysisDialogOpen, setIsAnalysisDialogOpen] = useState(false);
-
-  const [notes, setNotes] = useState([
-    { id: 1, type: 'public', text: "Не забудьте принимать магний за 30 минут до сна.", date: "Сегодня, 10:00", author: "Александр Иванов" },
-    { id: 2, type: 'internal', text: "Подозрение на гипотиреоз. Нужно назначить расширенную панель щитовидной железы.", date: "Вчера, 14:30", author: "Александр Иванов" }
-  ]);
   const [isAddingNote, setIsAddingNote] = useState(false);
   const [newNoteText, setNewNoteText] = useState("");
   const [newNoteType, setNewNoteType] = useState('public');
 
+  const addNoteMutation = useMutation({
+    mutationFn: async (data: { clientId: string; type: string; text: string; date: string; author: string }) => {
+      await apiRequest("POST", "/api/notes", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/notes/${id}`] });
+      setNewNoteText("");
+      setIsAddingNote(false);
+      toast({ title: "Заметка добавлена" });
+    },
+  });
+
+  const deleteNoteMutation = useMutation({
+    mutationFn: async (noteId: string) => {
+      await apiRequest("DELETE", `/api/notes/${noteId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/notes/${id}`] });
+      toast({ title: "Заметка удалена" });
+    },
+  });
+
+  const updateClientMutation = useMutation({
+    mutationFn: async (data: Partial<Client>) => {
+      await apiRequest("PATCH", `/api/clients/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/clients/${id}`] });
+    },
+  });
+
   const handleAddNote = () => {
     if (!newNoteText.trim()) return;
-    const note = {
-      id: Math.random(),
+    addNoteMutation.mutate({
+      clientId: id!,
       type: newNoteType,
       text: newNoteText,
-      date: "Только что",
-      author: "Александр Иванов"
-    };
-    setNotes([note, ...notes]);
-    setNewNoteText("");
-    setIsAddingNote(false);
-    toast({ title: "Заметка добавлена" });
+      date: new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }),
+      author: "Александр Иванов",
+    });
   };
 
   const handleAction = (label: string, route?: string) => {
@@ -78,7 +118,6 @@ export default function ClientDetails() {
 
     if (label === "Анкета") {
       setActiveTab("anketa");
-      // Scroll to tabs if needed, or just let the tab switch happen
       return;
     }
 
@@ -98,13 +137,24 @@ export default function ClientDetails() {
   };
 
   const handleToggleLesson = (lessonId: string) => {
-    setAccessibleLessons(prev => 
-      prev.includes(lessonId) 
-        ? prev.filter(id => id !== lessonId) 
-        : [...prev, lessonId]
-    );
+    if (!client) return;
+    const current = client.accessibleLessons || [];
+    const updated = current.includes(lessonId)
+      ? current.filter(lid => lid !== lessonId)
+      : [...current, lessonId];
+    updateClientMutation.mutate({ accessibleLessons: updated });
     toast({ title: "Доступ обновлен" });
   };
+
+  if (isClientLoading || !client) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center py-24">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout>
@@ -116,7 +166,6 @@ export default function ClientDetails() {
           clientName={client.fullName}
         />
 
-        {/* Header / Breadcrumb */}
         <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
           <Link href="/patients">
             <a className="hover:text-primary flex items-center gap-1">
@@ -128,13 +177,12 @@ export default function ClientDetails() {
           <span className="text-foreground font-medium">{client.fullName}</span>
         </div>
 
-        {/* Profile Card */}
         <div className="flex flex-col lg:flex-row gap-6 items-start">
           <Card className="w-full lg:w-80 shrink-0">
             <CardContent className="pt-6">
               <div className="flex flex-col items-center text-center">
                 <Avatar className="h-24 w-24 mb-4 border-4 border-muted/20">
-                  <AvatarImage src={client.avatar} />
+                  <AvatarImage src={client.avatar ?? undefined} />
                   <AvatarFallback className="text-2xl">{client.fullName[0]}</AvatarFallback>
                 </Avatar>
                 <h2 className="text-xl font-bold">{client.fullName}</h2>
@@ -219,8 +267,8 @@ export default function ClientDetails() {
                   </CardHeader>
                   <CardContent>
                     <div className="grid gap-4">
-                      {MOCK_LESSONS.map((lesson) => {
-                        const hasAccess = accessibleLessons.includes(lesson.id);
+                      {lessons.map((lesson) => {
+                        const hasAccess = (client.accessibleLessons || []).includes(lesson.id);
                         return (
                           <div key={lesson.id} className="flex items-center justify-between p-4 rounded-lg border bg-card">
                             <div className="flex items-center gap-4">
@@ -243,7 +291,7 @@ export default function ClientDetails() {
                         );
                       })}
                       
-                      {MOCK_LESSONS.length === 0 && (
+                      {lessons.length === 0 && (
                         <div className="text-center py-12 text-muted-foreground">
                           <p>База знаний пуста. Добавьте уроки в разделе "База знаний".</p>
                           <Button variant="link" onClick={() => setLocation("/knowledge")}>Перейти к управлению</Button>
@@ -272,7 +320,7 @@ export default function ClientDetails() {
                         <div className="space-y-2">
                           <h4 className="text-sm font-medium flex items-center gap-2 text-muted-foreground"><Pill className="h-4 w-4" /> БАДы</h4>
                           <ul className="text-sm space-y-1">
-                            {activeProtocol.items.filter(i => i.type === 'supplement').map(item => (
+                            {activeProtocol.items?.filter((i: any) => i.type === 'supplement').map((item: any) => (
                               <li key={item.id} className="flex justify-between border-b border-dashed py-1 last:border-0"><span>{item.name}</span><span className="text-muted-foreground">{item.dosage}</span></li>
                             ))}
                           </ul>
@@ -300,31 +348,42 @@ export default function ClientDetails() {
                       <Textarea value={newNoteText} onChange={(e) => setNewNoteText(e.target.value)} placeholder="Введите текст..." className="min-h-[100px]" />
                       <div className="flex justify-end gap-2">
                         <Button variant="ghost" size="sm" onClick={() => setIsAddingNote(false)}>Отмена</Button>
-                        <Button size="sm" onClick={handleAddNote}>Сохранить</Button>
+                        <Button size="sm" onClick={handleAddNote} disabled={addNoteMutation.isPending}>
+                          {addNoteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                          Сохранить
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>
                 )}
 
-                <div className="space-y-4">
-                  {notes.map(note => (
-                    <Card key={note.id} className={note.type === 'internal' ? 'bg-amber-50/30' : ''}>
-                      <CardContent className="p-4">
-                        <div className="flex justify-between items-start mb-2">
-                           <Badge variant={note.type === 'internal' ? 'outline' : 'secondary'} className={note.type === 'internal' ? 'border-amber-200 text-amber-700' : ''}>
-                             {note.type === 'internal' ? 'Внутренняя' : 'Примечание'}
-                           </Badge>
-                           <span className="text-xs text-muted-foreground">{note.date}</span>
-                        </div>
-                        <p className="text-sm leading-relaxed">{note.text}</p>
-                        <div className="mt-3 flex items-center justify-between text-[10px] text-muted-foreground uppercase font-medium">
-                           <span>Автор: {note.author}</span>
-                           <Button variant="ghost" size="icon" className="h-6 w-6"><Trash2 className="h-3.5 w-3.5" /></Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
+                {isNotesLoading ? (
+                  <div className="flex items-center justify-center py-12">
+                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {notes.map(note => (
+                      <Card key={note.id} className={note.type === 'internal' ? 'bg-amber-50/30' : ''}>
+                        <CardContent className="p-4">
+                          <div className="flex justify-between items-start mb-2">
+                             <Badge variant={note.type === 'internal' ? 'outline' : 'secondary'} className={note.type === 'internal' ? 'border-amber-200 text-amber-700' : ''}>
+                               {note.type === 'internal' ? 'Внутренняя' : 'Примечание'}
+                             </Badge>
+                             <span className="text-xs text-muted-foreground">{note.date}</span>
+                          </div>
+                          <p className="text-sm leading-relaxed">{note.text}</p>
+                          <div className="mt-3 flex items-center justify-between text-[10px] text-muted-foreground uppercase font-medium">
+                             <span>Автор: {note.author}</span>
+                             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => deleteNoteMutation.mutate(note.id)}>
+                               <Trash2 className="h-3.5 w-3.5" />
+                             </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
               </TabsContent>
             </Tabs>
           </div>

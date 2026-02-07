@@ -14,7 +14,8 @@ import {
   Scale,
   Camera,
   Image as ImageIcon,
-  X
+  X,
+  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,10 +25,9 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
-import { MOCK_DIARY_ENTRIES, DiaryEntry } from "@/lib/mockData";
-
-// We use the shared MOCK_DIARY_ENTRIES as initial state to simulate connection
-const INITIAL_ENTRIES = MOCK_DIARY_ENTRIES;
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { DiaryEntry } from "@shared/schema";
 
 interface MealInputProps {
   id: string;
@@ -58,14 +58,28 @@ const MealInput = ({
 }: MealInputProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showDetails, setShowDetails] = useState(!!weightValue || !!photoValue);
+  const [isUploading, setIsUploading] = useState(false);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      // In a real app, we would upload the file here.
-      // For mockup, we create a fake URL
-      const fakeUrl = URL.createObjectURL(file);
-      onPhotoChange(fakeUrl);
+      setIsUploading(true);
+      try {
+        const formData = new FormData();
+        formData.append("photo", file);
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+          credentials: "include",
+        });
+        if (!res.ok) throw new Error("Upload failed");
+        const { url } = await res.json();
+        onPhotoChange(url);
+      } catch {
+        onPhotoChange(null);
+      } finally {
+        setIsUploading(false);
+      }
     }
   };
 
@@ -85,7 +99,6 @@ const MealInput = ({
         className="min-h-[80px] resize-none focus-visible:ring-1"
       />
 
-      {/* Quick Actions Bar */}
       <div className="flex items-center gap-2">
          <Dialog>
             <DialogTrigger asChild>
@@ -129,7 +142,12 @@ const MealInput = ({
                     <Camera className="h-4 w-4 text-slate-500" /> Фото еды
                   </Label>
                   
-                  {photoValue ? (
+                  {isUploading ? (
+                    <div className="border-2 border-dashed rounded-lg p-8 flex flex-col items-center justify-center text-slate-400">
+                      <Loader2 className="h-8 w-8 mb-2 animate-spin" />
+                      <span className="text-sm">Загрузка...</span>
+                    </div>
+                  ) : photoValue ? (
                     <div className="relative rounded-lg overflow-hidden border bg-slate-100 aspect-video group">
                       <img src={photoValue} alt="Meal" className="w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -171,10 +189,43 @@ const MealInput = ({
 export default function FoodDiaryPage() {
   const [location, setLocation] = useLocation();
   const { toast } = useToast();
-  const [entries, setEntries] = useState<DiaryEntry[]>(INITIAL_ENTRIES);
   const [isCreating, setIsCreating] = useState(false);
 
-  // Form state
+  const { data: entries = [], isLoading } = useQuery<DiaryEntry[]>({
+    queryKey: ["/api/diary/client/pat-1"],
+  });
+
+  const createEntryMutation = useMutation({
+    mutationFn: async (data: any) => {
+      await apiRequest("POST", "/api/diary", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/diary/client/pat-1"] });
+      setIsCreating(false);
+      setFormData({
+        date: new Date().toISOString().split('T')[0],
+        breakfast: "",
+        breakfastWeight: "",
+        breakfastPhoto: null,
+        lunch: "",
+        lunchWeight: "",
+        lunchPhoto: null,
+        dinner: "",
+        dinnerWeight: "",
+        dinnerPhoto: null,
+        drinks: "",
+        snacks: "",
+        snacksWeight: "",
+        snacksPhoto: null,
+        comments: ""
+      });
+      toast({
+        title: "Дневник отправлен",
+        description: "Ваш дневник питания успешно сохранен и отправлен специалисту.",
+      });
+    },
+  });
+
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split('T')[0],
     breakfast: "",
@@ -194,7 +245,6 @@ export default function FoodDiaryPage() {
   });
 
   const handleSubmit = () => {
-    // Validate
     if (!formData.date) {
       toast({
         title: "Ошибка",
@@ -204,22 +254,20 @@ export default function FoodDiaryPage() {
       return;
     }
 
-    // Prepare arrays for the new structure
-    const portionWeights = [];
+    const portionWeights: { mealType: string; weight: string }[] = [];
     if (formData.breakfastWeight) portionWeights.push({ mealType: 'breakfast', weight: formData.breakfastWeight });
     if (formData.lunchWeight) portionWeights.push({ mealType: 'lunch', weight: formData.lunchWeight });
     if (formData.dinnerWeight) portionWeights.push({ mealType: 'dinner', weight: formData.dinnerWeight });
     if (formData.snacksWeight) portionWeights.push({ mealType: 'snacks', weight: formData.snacksWeight });
 
-    const mealPhotos = [];
+    const mealPhotos: { mealType: string; url: string }[] = [];
     if (formData.breakfastPhoto) mealPhotos.push({ mealType: 'breakfast', url: formData.breakfastPhoto });
     if (formData.lunchPhoto) mealPhotos.push({ mealType: 'lunch', url: formData.lunchPhoto });
     if (formData.dinnerPhoto) mealPhotos.push({ mealType: 'dinner', url: formData.dinnerPhoto });
     if (formData.snacksPhoto) mealPhotos.push({ mealType: 'snacks', url: formData.snacksPhoto });
 
-    const newEntry: DiaryEntry = {
-      id: Math.random().toString(36).substr(2, 9),
-      clientId: "current", // Mock
+    createEntryMutation.mutate({
+      clientId: "pat-1",
       clientName: "Текущий Клиент",
       date: formData.date,
       breakfast: formData.breakfast,
@@ -228,48 +276,21 @@ export default function FoodDiaryPage() {
       drinks: formData.drinks,
       snacks: formData.snacks,
       comments: formData.comments,
-      createdAt: new Date(),
       portionWeights,
       mealPhotos
-    };
-
-    setEntries([newEntry, ...entries]);
-    setIsCreating(false);
-    setFormData({
-      date: new Date().toISOString().split('T')[0],
-      breakfast: "",
-      breakfastWeight: "",
-      breakfastPhoto: null,
-      lunch: "",
-      lunchWeight: "",
-      lunchPhoto: null,
-      dinner: "",
-      dinnerWeight: "",
-      dinnerPhoto: null,
-      drinks: "",
-      snacks: "",
-      snacksWeight: "",
-      snacksPhoto: null,
-      comments: ""
-    });
-
-    toast({
-      title: "Дневник отправлен",
-      description: "Ваш дневник питания успешно сохранен и отправлен специалисту.",
     });
   };
 
   const getMealPhoto = (entry: DiaryEntry, type: string) => {
-    return entry.mealPhotos?.find(p => p.mealType === type)?.url;
+    return (entry.mealPhotos as any[])?.find((p: any) => p.mealType === type)?.url;
   };
 
   const getMealWeight = (entry: DiaryEntry, type: string) => {
-    return entry.portionWeights?.find(p => p.mealType === type)?.weight;
+    return (entry.portionWeights as any[])?.find((p: any) => p.mealType === type)?.weight;
   };
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-      {/* Header */}
       <div className="sticky top-0 z-10 bg-white border-b px-4 h-16 flex items-center justify-between">
         <Button variant="ghost" size="sm" onClick={() => setLocation("/dashboard/client")}>
           <ChevronLeft className="mr-1 h-5 w-5" />
@@ -281,7 +302,7 @@ export default function FoodDiaryPage() {
           </div>
           <span className="font-semibold text-slate-900">Дневник питания</span>
         </div>
-        <div className="w-20"></div> {/* Spacer for centering */}
+        <div className="w-20"></div>
       </div>
 
       <main className="flex-1 max-w-3xl w-full mx-auto p-4 md:p-8 space-y-6">
@@ -299,144 +320,149 @@ export default function FoodDiaryPage() {
               </Button>
             </div>
 
-            <div className="grid gap-6">
-              {entries.length === 0 ? (
-                <div className="text-center py-12 text-slate-400 bg-white rounded-xl border border-dashed">
-                  <Utensils className="h-12 w-12 mx-auto mb-3 opacity-20" />
-                  <p>У вас пока нет записей в дневнике питания.</p>
-                </div>
-              ) : (
-                entries.map((entry) => (
-                  <div key={entry.id} className="space-y-4">
-                    <Card className="overflow-hidden hover:shadow-md transition-shadow">
-                      <CardHeader className="bg-slate-50/50 border-b py-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <CalendarIcon className="h-4 w-4 text-slate-500" />
-                            <span className="font-medium">{new Date(entry.date).toLocaleDateString('ru-RU', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
-                          </div>
-                          <span className="text-xs text-slate-400">Отправлено</span>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="p-4 grid gap-4 sm:grid-cols-2">
-                        <div className="space-y-2">
-                          <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
-                            <Sun className="h-3 w-3" /> Завтрак
-                          </div>
-                          <p className="text-sm">{entry.breakfast || "—"}</p>
-                          {(getMealPhoto(entry, 'breakfast') || getMealWeight(entry, 'breakfast')) && (
-                            <div className="flex gap-2 mt-1">
-                              {getMealPhoto(entry, 'breakfast') && (
-                                <img src={getMealPhoto(entry, 'breakfast')} className="h-12 w-12 rounded object-cover border" alt="Завтрак" />
-                              )}
-                              {getMealWeight(entry, 'breakfast') && (
-                                <span className="text-xs bg-slate-100 px-2 py-1 rounded self-start flex items-center gap-1">
-                                  <Scale className="h-3 w-3" /> {getMealWeight(entry, 'breakfast')}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                        <div className="space-y-2">
-                          <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
-                            <Sun className="h-3 w-3" /> Обед
-                          </div>
-                          <p className="text-sm">{entry.lunch || "—"}</p>
-                          {(getMealPhoto(entry, 'lunch') || getMealWeight(entry, 'lunch')) && (
-                            <div className="flex gap-2 mt-1">
-                              {getMealPhoto(entry, 'lunch') && (
-                                <img src={getMealPhoto(entry, 'lunch')} className="h-12 w-12 rounded object-cover border" alt="Обед" />
-                              )}
-                              {getMealWeight(entry, 'lunch') && (
-                                <span className="text-xs bg-slate-100 px-2 py-1 rounded self-start flex items-center gap-1">
-                                  <Scale className="h-3 w-3" /> {getMealWeight(entry, 'lunch')}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                        <div className="space-y-2">
-                          <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
-                            <Moon className="h-3 w-3" /> Ужин
-                          </div>
-                          <p className="text-sm">{entry.dinner || "—"}</p>
-                          {(getMealPhoto(entry, 'dinner') || getMealWeight(entry, 'dinner')) && (
-                            <div className="flex gap-2 mt-1">
-                              {getMealPhoto(entry, 'dinner') && (
-                                <img src={getMealPhoto(entry, 'dinner')} className="h-12 w-12 rounded object-cover border" alt="Ужин" />
-                              )}
-                              {getMealWeight(entry, 'dinner') && (
-                                <span className="text-xs bg-slate-100 px-2 py-1 rounded self-start flex items-center gap-1">
-                                  <Scale className="h-3 w-3" /> {getMealWeight(entry, 'dinner')}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                        <div className="space-y-2">
-                          <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
-                            <Cookie className="h-3 w-3" /> Перекусы
-                          </div>
-                          <p className="text-sm">{entry.snacks || "—"}</p>
-                          {(getMealPhoto(entry, 'snacks') || getMealWeight(entry, 'snacks')) && (
-                            <div className="flex gap-2 mt-1">
-                              {getMealPhoto(entry, 'snacks') && (
-                                <img src={getMealPhoto(entry, 'snacks')} className="h-12 w-12 rounded object-cover border" alt="Перекусы" />
-                              )}
-                              {getMealWeight(entry, 'snacks') && (
-                                <span className="text-xs bg-slate-100 px-2 py-1 rounded self-start flex items-center gap-1">
-                                  <Scale className="h-3 w-3" /> {getMealWeight(entry, 'snacks')}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                        {(entry.drinks || entry.comments) && (
-                          <div className="col-span-full border-t pt-3 mt-1 grid sm:grid-cols-2 gap-4">
-                             {entry.drinks && (
-                               <div className="space-y-1">
-                                 <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
-                                   <Coffee className="h-3 w-3" /> Напитки
-                                 </div>
-                                 <p className="text-sm">{entry.drinks}</p>
-                               </div>
-                             )}
-                             {entry.comments && (
-                               <div className="space-y-1">
-                                 <div className="text-xs font-semibold text-muted-foreground uppercase">Комментарии</div>
-                                 <p className="text-sm italic text-slate-600">{entry.comments}</p>
-                               </div>
-                             )}
-                          </div>
-                        )}
-                      </CardContent>
-                    </Card>
-
-                    {/* Specialist Analysis Section */}
-                    {entry.specialistAnalysis && (
-                      <div className="ml-4 md:ml-8 relative">
-                         <div className="absolute top-0 left-[-24px] md:left-[-32px] h-full w-0.5 bg-slate-200" />
-                         <div className="absolute top-6 left-[-27px] md:left-[-35px] h-2 w-2 rounded-full bg-slate-300 ring-4 ring-slate-50" />
-                         
-                         <Card className="bg-emerald-50/50 border-emerald-100">
-                           <CardHeader className="py-3 px-4 border-b border-emerald-100/50">
-                             <div className="flex items-center gap-2">
-                               <div className="h-6 w-6 rounded-full bg-[#0E8C8C] flex items-center justify-center">
-                                 <MessageSquare className="h-3 w-3 text-white" />
-                               </div>
-                               <span className="font-semibold text-sm text-[#0E8C8C]">Комментарий специалиста</span>
-                             </div>
-                           </CardHeader>
-                           <CardContent className="p-4 text-sm text-slate-700 whitespace-pre-line">
-                             {entry.specialistAnalysis}
-                           </CardContent>
-                         </Card>
-                      </div>
-                    )}
+            {isLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : (
+              <div className="grid gap-6">
+                {entries.length === 0 ? (
+                  <div className="text-center py-12 text-slate-400 bg-white rounded-xl border border-dashed">
+                    <Utensils className="h-12 w-12 mx-auto mb-3 opacity-20" />
+                    <p>У вас пока нет записей в дневнике питания.</p>
                   </div>
-                ))
-              )}
-            </div>
+                ) : (
+                  entries.map((entry) => (
+                    <div key={entry.id} className="space-y-4">
+                      <Card className="overflow-hidden hover:shadow-md transition-shadow">
+                        <CardHeader className="bg-slate-50/50 border-b py-3">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <CalendarIcon className="h-4 w-4 text-slate-500" />
+                              <span className="font-medium">{new Date(entry.date).toLocaleDateString('ru-RU', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                            </div>
+                            <span className="text-xs text-slate-400">Отправлено</span>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="p-4 grid gap-4 sm:grid-cols-2">
+                          <div className="space-y-2">
+                            <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
+                              <Sun className="h-3 w-3" /> Завтрак
+                            </div>
+                            <p className="text-sm">{entry.breakfast || "—"}</p>
+                            {(getMealPhoto(entry, 'breakfast') || getMealWeight(entry, 'breakfast')) && (
+                              <div className="flex gap-2 mt-1">
+                                {getMealPhoto(entry, 'breakfast') && (
+                                  <img src={getMealPhoto(entry, 'breakfast')} className="h-12 w-12 rounded object-cover border" alt="Завтрак" />
+                                )}
+                                {getMealWeight(entry, 'breakfast') && (
+                                  <span className="text-xs bg-slate-100 px-2 py-1 rounded self-start flex items-center gap-1">
+                                    <Scale className="h-3 w-3" /> {getMealWeight(entry, 'breakfast')}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          <div className="space-y-2">
+                            <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
+                              <Sun className="h-3 w-3" /> Обед
+                            </div>
+                            <p className="text-sm">{entry.lunch || "—"}</p>
+                            {(getMealPhoto(entry, 'lunch') || getMealWeight(entry, 'lunch')) && (
+                              <div className="flex gap-2 mt-1">
+                                {getMealPhoto(entry, 'lunch') && (
+                                  <img src={getMealPhoto(entry, 'lunch')} className="h-12 w-12 rounded object-cover border" alt="Обед" />
+                                )}
+                                {getMealWeight(entry, 'lunch') && (
+                                  <span className="text-xs bg-slate-100 px-2 py-1 rounded self-start flex items-center gap-1">
+                                    <Scale className="h-3 w-3" /> {getMealWeight(entry, 'lunch')}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          <div className="space-y-2">
+                            <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
+                              <Moon className="h-3 w-3" /> Ужин
+                            </div>
+                            <p className="text-sm">{entry.dinner || "—"}</p>
+                            {(getMealPhoto(entry, 'dinner') || getMealWeight(entry, 'dinner')) && (
+                              <div className="flex gap-2 mt-1">
+                                {getMealPhoto(entry, 'dinner') && (
+                                  <img src={getMealPhoto(entry, 'dinner')} className="h-12 w-12 rounded object-cover border" alt="Ужин" />
+                                )}
+                                {getMealWeight(entry, 'dinner') && (
+                                  <span className="text-xs bg-slate-100 px-2 py-1 rounded self-start flex items-center gap-1">
+                                    <Scale className="h-3 w-3" /> {getMealWeight(entry, 'dinner')}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          <div className="space-y-2">
+                            <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
+                              <Cookie className="h-3 w-3" /> Перекусы
+                            </div>
+                            <p className="text-sm">{entry.snacks || "—"}</p>
+                            {(getMealPhoto(entry, 'snacks') || getMealWeight(entry, 'snacks')) && (
+                              <div className="flex gap-2 mt-1">
+                                {getMealPhoto(entry, 'snacks') && (
+                                  <img src={getMealPhoto(entry, 'snacks')} className="h-12 w-12 rounded object-cover border" alt="Перекусы" />
+                                )}
+                                {getMealWeight(entry, 'snacks') && (
+                                  <span className="text-xs bg-slate-100 px-2 py-1 rounded self-start flex items-center gap-1">
+                                    <Scale className="h-3 w-3" /> {getMealWeight(entry, 'snacks')}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          {(entry.drinks || entry.comments) && (
+                            <div className="col-span-full border-t pt-3 mt-1 grid sm:grid-cols-2 gap-4">
+                               {entry.drinks && (
+                                 <div className="space-y-1">
+                                   <div className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
+                                     <Coffee className="h-3 w-3" /> Напитки
+                                   </div>
+                                   <p className="text-sm">{entry.drinks}</p>
+                                 </div>
+                               )}
+                               {entry.comments && (
+                                 <div className="space-y-1">
+                                   <div className="text-xs font-semibold text-muted-foreground uppercase">Комментарии</div>
+                                   <p className="text-sm italic text-slate-600">{entry.comments}</p>
+                                 </div>
+                               )}
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+
+                      {entry.specialistAnalysis && (
+                        <div className="ml-4 md:ml-8 relative">
+                           <div className="absolute top-0 left-[-24px] md:left-[-32px] h-full w-0.5 bg-slate-200" />
+                           <div className="absolute top-6 left-[-27px] md:left-[-35px] h-2 w-2 rounded-full bg-slate-300 ring-4 ring-slate-50" />
+                           
+                           <Card className="bg-emerald-50/50 border-emerald-100">
+                             <CardHeader className="py-3 px-4 border-b border-emerald-100/50">
+                               <div className="flex items-center gap-2">
+                                 <div className="h-6 w-6 rounded-full bg-[#0E8C8C] flex items-center justify-center">
+                                   <MessageSquare className="h-3 w-3 text-white" />
+                                 </div>
+                                 <span className="font-semibold text-sm text-[#0E8C8C]">Комментарий специалиста</span>
+                               </div>
+                             </CardHeader>
+                             <CardContent className="p-4 text-sm text-slate-700 whitespace-pre-line">
+                               {entry.specialistAnalysis}
+                             </CardContent>
+                           </Card>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
@@ -540,7 +566,12 @@ export default function FoodDiaryPage() {
                 </div>
 
                 <div className="pt-4">
-                  <Button className="w-full bg-[#0E8C8C] hover:bg-[#0C7A7A] h-12 text-lg" onClick={handleSubmit}>
+                  <Button 
+                    className="w-full bg-[#0E8C8C] hover:bg-[#0C7A7A] h-12 text-lg" 
+                    onClick={handleSubmit}
+                    disabled={createEntryMutation.isPending}
+                  >
+                    {createEntryMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                     Отправить <Send className="ml-2 h-4 w-4" />
                   </Button>
                 </div>

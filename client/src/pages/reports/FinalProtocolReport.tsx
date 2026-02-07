@@ -14,25 +14,38 @@ import {
   FileText,
   FlaskConical,
   HeartPulse,
-  Leaf
+  Leaf,
+  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MOCK_CLIENTS } from "@/lib/mockData";
+import { useQuery } from "@tanstack/react-query";
+import type { Client } from "@shared/schema";
 
 export default function FinalProtocolReport() {
   const { id } = useParams();
-  const clientId = "1"; // Mock ID
-  const client = MOCK_CLIENTS[0];
   const currentDate = new Date().toLocaleDateString("ru-RU", { year: 'numeric', month: 'long', day: 'numeric' });
+
+  const { data: clients = [], isLoading } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
+
+  const client = clients[0];
+
+  if (isLoading || !client) {
+    return (
+      <div className="min-h-screen bg-slate-50/50 flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50/50 p-8 font-sans print:p-0 print:bg-white">
       <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in duration-500 print:space-y-0">
         
-        {/* Toolbar - Hidden in Print */}
         <div className="flex items-center justify-between no-print">
           <Link href="/reports">
             <Button variant="ghost" className="gap-2">
@@ -52,10 +65,8 @@ export default function FinalProtocolReport() {
           </div>
         </div>
 
-        {/* Report Document */}
         <div className="bg-white shadow-lg border border-slate-200 rounded-xl overflow-hidden print:shadow-none print:border-none print:rounded-none">
           
-          {/* Cover Page */}
           <div className="bg-[#0E8C8C] text-white p-16 md:p-24 min-h-[400px] flex flex-col justify-between relative overflow-hidden print:min-h-[100vh] print:p-20">
             <div className="relative z-10">
               <div className="flex items-center gap-3 mb-6 opacity-90">
@@ -83,14 +94,12 @@ export default function FinalProtocolReport() {
               </div>
             </div>
 
-            {/* Decorative background elements */}
             <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-white/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
             <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-emerald-900/20 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2"></div>
           </div>
 
           <div className="p-12 md:p-16 space-y-12 max-w-4xl mx-auto print:p-12">
             
-            {/* 1. Информация о клиенте */}
             <section className="break-inside-avoid">
               <h2 className="text-2xl font-bold text-[#0E8C8C] border-b-2 border-[#0E8C8C]/20 pb-2 mb-6 uppercase tracking-wide flex items-center gap-3">
                 <User className="h-6 w-6" /> 1. Информация о клиенте
@@ -115,7 +124,6 @@ export default function FinalProtocolReport() {
               </div>
             </section>
 
-            {/* 2. Дневник питания (Summary) */}
             <section className="break-inside-avoid">
               <h2 className="text-2xl font-bold text-[#0E8C8C] border-b-2 border-[#0E8C8C]/20 pb-2 mb-6 uppercase tracking-wide flex items-center gap-3">
                 <Utensils className="h-6 w-6" /> 2. Анализ питания
@@ -125,7 +133,6 @@ export default function FinalProtocolReport() {
               </div>
             </section>
 
-            {/* 3. Линия жизни */}
             <section className="break-inside-avoid">
               <h2 className="text-2xl font-bold text-[#0E8C8C] border-b-2 border-[#0E8C8C]/20 pb-2 mb-6 uppercase tracking-wide flex items-center gap-3">
                 <Clock className="h-6 w-6" /> 3. Линия жизни
@@ -135,7 +142,6 @@ export default function FinalProtocolReport() {
               </div>
             </section>
 
-            {/* 4. Направления на исследования */}
             <section className="break-inside-avoid">
               <h2 className="text-2xl font-bold text-[#0E8C8C] border-b-2 border-[#0E8C8C]/20 pb-2 mb-6 uppercase tracking-wide flex items-center gap-3">
                 <FileText className="h-6 w-6" /> 4. Направления на исследования
@@ -154,7 +160,6 @@ export default function FinalProtocolReport() {
               </div>
             </section>
 
-            {/* 5. Подготовка к анализам */}
             <section className="break-inside-avoid">
               <h2 className="text-2xl font-bold text-[#0E8C8C] border-b-2 border-[#0E8C8C]/20 pb-2 mb-6 uppercase tracking-wide flex items-center gap-3">
                 <FlaskConical className="h-6 w-6" /> 5. Подготовка к анализам
@@ -167,7 +172,6 @@ export default function FinalProtocolReport() {
               </div>
             </section>
 
-             {/* 6. Динамика лабораторных анализов */}
              <section className="break-inside-avoid">
               <h2 className="text-2xl font-bold text-[#0E8C8C] border-b-2 border-[#0E8C8C]/20 pb-2 mb-6 uppercase tracking-wide flex items-center gap-3">
                 <Activity className="h-6 w-6" /> 6. Динамика анализов
@@ -177,7 +181,6 @@ export default function FinalProtocolReport() {
               </div>
             </section>
 
-            {/* 7. Системы тела в дисбалансе */}
             <section className="break-inside-avoid">
               <h2 className="text-2xl font-bold text-[#0E8C8C] border-b-2 border-[#0E8C8C]/20 pb-2 mb-6 uppercase tracking-wide flex items-center gap-3">
                 <HeartPulse className="h-6 w-6" /> 7. Системы тела в дисбалансе
@@ -200,7 +203,6 @@ export default function FinalProtocolReport() {
               </div>
             </section>
 
-            {/* 8. SMART-цели */}
             <section className="break-inside-avoid">
               <h2 className="text-2xl font-bold text-[#0E8C8C] border-b-2 border-[#0E8C8C]/20 pb-2 mb-6 uppercase tracking-wide flex items-center gap-3">
                 <Target className="h-6 w-6" /> 8. SMART-цели
@@ -223,7 +225,6 @@ export default function FinalProtocolReport() {
               </div>
             </section>
 
-            {/* 9. Рекомендации по питанию */}
             <section className="break-inside-avoid">
               <h2 className="text-2xl font-bold text-[#0E8C8C] border-b-2 border-[#0E8C8C]/20 pb-2 mb-6 uppercase tracking-wide flex items-center gap-3">
                 <Leaf className="h-6 w-6" /> 9. Рекомендации по питанию
@@ -254,14 +255,12 @@ export default function FinalProtocolReport() {
               </div>
             </section>
 
-            {/* 10. Протокол приёма нутрицевтиков */}
             <section className="break-inside-avoid">
               <h2 className="text-2xl font-bold text-[#0E8C8C] border-b-2 border-[#0E8C8C]/20 pb-2 mb-6 uppercase tracking-wide flex items-center gap-3">
                 <FlaskConical className="h-6 w-6" /> 10. Протокол нутрицевтиков
               </h2>
               
               <div className="space-y-6">
-                {/* Month 1 */}
                 <div className="border rounded-lg overflow-hidden">
                   <div className="bg-slate-100 px-6 py-3 border-b font-bold text-slate-700">Этап 1 (Месяц 1)</div>
                   <div className="p-0">
@@ -295,7 +294,6 @@ export default function FinalProtocolReport() {
                   </div>
                 </div>
 
-                {/* Month 2 */}
                 <div className="border rounded-lg overflow-hidden opacity-80">
                   <div className="bg-slate-100 px-6 py-3 border-b font-bold text-slate-700">Этап 2 (Месяц 2)</div>
                   <div className="p-6 text-center text-slate-400 border-dashed italic">
@@ -303,7 +301,6 @@ export default function FinalProtocolReport() {
                   </div>
                 </div>
                 
-                 {/* Month 3 */}
                  <div className="border rounded-lg overflow-hidden opacity-60">
                   <div className="bg-slate-100 px-6 py-3 border-b font-bold text-slate-700">Этап 3 (Месяц 3)</div>
                   <div className="p-6 text-center text-slate-400 border-dashed italic">
@@ -313,7 +310,6 @@ export default function FinalProtocolReport() {
               </div>
             </section>
 
-            {/* 11. Общие правила по стилю жизни */}
             <section className="break-inside-avoid">
               <h2 className="text-2xl font-bold text-[#0E8C8C] border-b-2 border-[#0E8C8C]/20 pb-2 mb-6 uppercase tracking-wide flex items-center gap-3">
                 <Leaf className="h-6 w-6" /> 11. Стиль жизни (Lifestyle)
@@ -389,7 +385,6 @@ export default function FinalProtocolReport() {
               </div>
             </section>
 
-             {/* 12. Направления для будущей работы */}
              <section className="break-inside-avoid">
               <h2 className="text-2xl font-bold text-[#0E8C8C] border-b-2 border-[#0E8C8C]/20 pb-2 mb-6 uppercase tracking-wide flex items-center gap-3">
                 <Target className="h-6 w-6" /> 12. Вектор развития
@@ -399,7 +394,6 @@ export default function FinalProtocolReport() {
               </div>
             </section>
 
-            {/* 13. Контрольная консультация */}
             <section className="break-inside-avoid">
               <h2 className="text-2xl font-bold text-[#0E8C8C] border-b-2 border-[#0E8C8C]/20 pb-2 mb-6 uppercase tracking-wide flex items-center gap-3">
                 <Calendar className="h-6 w-6" /> 13. Контрольная точка
@@ -415,7 +409,6 @@ export default function FinalProtocolReport() {
 
           </div>
           
-          {/* Footer */}
           <div className="bg-slate-900 text-slate-400 p-8 text-center text-sm print:bg-white print:text-slate-500 print:border-t">
             <p className="mb-2">© Онлайн КЛИНИКА. Персональная стратегия здоровья.</p>
             <p>Данный документ носит рекомендательный характер и не является заменой врачебного назначения.</p>
