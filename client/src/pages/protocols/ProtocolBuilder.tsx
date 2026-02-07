@@ -103,11 +103,11 @@ export default function ProtocolBuilder() {
         <div className="grid grid-cols-12 gap-6 flex-1 min-h-0">
           
           {/* LEFT: Library */}
-          <Card className="col-span-4 flex flex-col h-full border-r shadow-none rounded-none md:rounded-lg overflow-hidden">
+          <Card className="col-span-5 flex flex-col h-full border-r shadow-none rounded-none md:rounded-lg overflow-hidden">
             <Tabs defaultValue="library" className="flex flex-col h-full">
-              <TabsList className="w-full grid grid-cols-3 rounded-none border-b">
+              <TabsList className="w-full grid grid-cols-3 rounded-none border-b h-14">
                 <TabsTrigger value="library">Библиотека</TabsTrigger>
-                <TabsTrigger value="lifestyle">Образ жизни</TabsTrigger>
+                <TabsTrigger value="lifestyle" className="whitespace-normal leading-tight">Образ<br/>жизни</TabsTrigger>
                 <TabsTrigger value="templates">Шаблоны</TabsTrigger>
               </TabsList>
 
@@ -209,7 +209,7 @@ export default function ProtocolBuilder() {
           </Card>
 
           {/* RIGHT: Builder Canvas */}
-          <Card className="col-span-8 flex flex-col h-full bg-muted/10 shadow-inner overflow-hidden">
+          <Card className="col-span-7 flex flex-col h-full bg-muted/10 shadow-inner overflow-hidden">
             <CardHeader className="pb-4 border-b bg-background rounded-t-lg">
               <div className="grid gap-4">
                 <div className="grid grid-cols-2 gap-4">
