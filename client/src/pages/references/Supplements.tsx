@@ -30,14 +30,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-
-const SUPPLEMENTS_DB = [
-  { id: 1, name: "Magnesium Glycinate", active: "Magnesium", brand: "Pure Encapsulations", form: "Capsules", status: "Active", updated: "2024-02-01", dosage: "120 mg", ingredients: [{name: "Magnesium (as magnesium glycinate)", amount: "120 mg"}] },
-  { id: 2, name: "Vitamin D3 + K2", active: "D3, K2", brand: "Thorne", form: "Liquid", status: "Active", updated: "2024-01-28", dosage: "1000 IU / 200 mcg", ingredients: [{name: "Vitamin D3", amount: "1000 IU"}, {name: "Vitamin K2 (MK-4)", amount: "200 mcg"}] },
-  { id: 3, name: "Berberine 500mg", active: "Berberine HCL", brand: "Life Extension", form: "Capsules", status: "Active", updated: "2024-02-05", dosage: "500 mg", ingredients: [{name: "Berberine HCl", amount: "500 mg"}] },
-  { id: 4, name: "Omega-3 Platinum", active: "EPA/DHA", brand: "Nordic Naturals", form: "Softgels", status: "Draft", updated: "2024-02-03", dosage: "1100 mg Omega-3", ingredients: [{name: "EPA", amount: "745 mg"}, {name: "DHA", amount: "500 mg"}] },
-  { id: 5, name: "Zinc Picolinate", active: "Zinc", brand: "Now Foods", form: "Tablets", status: "Active", updated: "2024-01-15", dosage: "50 mg", ingredients: [{name: "Zinc (as Zinc Picolinate)", amount: "50 mg"}] },
-];
+import { SUPPLEMENTS_DB } from "@/lib/mockData";
 
 export default function ReferenceSupplements() {
   const { toast } = useToast();

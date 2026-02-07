@@ -26,7 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 
 // Mock Library Data
-import { LIBRARY_ITEMS, MOCK_LIFESTYLE_RECOMMENDATIONS } from "@/lib/mockData";
+import { LIBRARY_ITEMS, MOCK_LIFESTYLE_RECOMMENDATIONS, SUPPLEMENTS_DB, DIET_PROTOCOLS } from "@/lib/mockData";
 
 const PROTOCOLS_TEMPLATES = [
   { id: 't1', name: 'Базовый Детокс', category: 'Детоксикация', items: 5, duration: '4 недели' },
@@ -41,7 +41,7 @@ export default function ProtocolBuilder() {
   const [searchTerm, setSearchTerm] = useState("");
 
   const addToDraft = (item: any) => {
-    setDraftItems([...draftItems, { ...item, uniqueId: Math.random().toString(), dosage: item.defaultDosage, frequency: "", duration: "" }]);
+    setDraftItems([...draftItems, { ...item, uniqueId: Math.random().toString(), dosage: item.defaultDosage || item.dosage || "", frequency: "", duration: "" }]);
   };
 
   const removeFromDraft = (uniqueId: string) => {
@@ -60,13 +60,23 @@ export default function ProtocolBuilder() {
     setTimeout(() => setLocation("/dashboard"), 1500);
   };
 
-  const filteredLibrary = LIBRARY_ITEMS.filter(i => 
+  const filteredSupplements = SUPPLEMENTS_DB.filter(i => 
     i.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    i.category.toLowerCase().includes(searchTerm.toLowerCase())
+    i.active.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const filteredLifestyle = MOCK_LIFESTYLE_RECOMMENDATIONS.filter(i =>
     i.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    i.category.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+  
+  // Flatten diet protocols for the search list
+  const allDietItems = DIET_PROTOCOLS.flatMap(category => 
+    category.items.map(item => ({...item, category: category.category}))
+  );
+  
+  const filteredDiets = allDietItems.filter(i => 
+    i.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     i.category.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
@@ -104,19 +114,20 @@ export default function ProtocolBuilder() {
           
           {/* LEFT: Library */}
           <Card className="col-span-5 flex flex-col h-full border-r shadow-none rounded-none md:rounded-lg overflow-hidden">
-            <Tabs defaultValue="library" className="flex flex-col h-full">
-              <TabsList className="w-full grid grid-cols-3 rounded-none border-b h-14">
-                <TabsTrigger value="library">БАД</TabsTrigger>
-                <TabsTrigger value="lifestyle" className="whitespace-normal leading-tight">Образ<br/>жизни</TabsTrigger>
-                <TabsTrigger value="templates">Шаблоны</TabsTrigger>
+            <Tabs defaultValue="supplements" className="flex flex-col h-full">
+              <TabsList className="w-full grid grid-cols-4 rounded-none border-b h-14">
+                <TabsTrigger value="supplements">БАД</TabsTrigger>
+                <TabsTrigger value="lifestyle" className="whitespace-normal leading-tight text-xs">Образ<br/>жизни</TabsTrigger>
+                <TabsTrigger value="diet" className="text-xs">Рацион</TabsTrigger>
+                <TabsTrigger value="templates" className="text-xs">Шаблоны</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="library" className="flex-1 flex flex-col min-h-0 overflow-hidden m-0">
+              <TabsContent value="supplements" className="flex-1 flex flex-col min-h-0 overflow-hidden m-0">
                 <div className="p-4 border-b">
                   <div className="relative">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input 
-                      placeholder="Поиск..." 
+                      placeholder="Поиск БАД..." 
                       className="pl-9 bg-muted/30" 
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
@@ -124,21 +135,19 @@ export default function ProtocolBuilder() {
                   </div>
                 </div>
                 <div className="flex-1 overflow-y-auto p-2 space-y-2">
-                  {filteredLibrary.map((item) => (
+                  {filteredSupplements.map((item) => (
                     <div 
                       key={item.id} 
                       className="flex items-center justify-between p-3 rounded-md border bg-card hover:bg-accent hover:text-accent-foreground cursor-pointer transition-colors group"
-                      onClick={() => addToDraft(item)}
+                      onClick={() => addToDraft({...item, type: 'supplement'})}
                     >
                       <div className="flex items-center gap-3">
                         <div className={`h-8 w-8 rounded flex items-center justify-center bg-muted text-muted-foreground group-hover:bg-background`}>
-                          {item.type === 'supplement' && <Pill className="h-4 w-4" />}
-                          {item.type === 'diet' && <Apple className="h-4 w-4" />}
-                          {item.type === 'lifestyle' && <Moon className="h-4 w-4" />}
+                          <Pill className="h-4 w-4" />
                         </div>
                         <div>
                           <p className="text-sm font-medium">{item.name}</p>
-                          <p className="text-[10px] text-muted-foreground">{item.category}</p>
+                          <p className="text-[10px] text-muted-foreground">{item.brand} • {item.dosage}</p>
                         </div>
                       </div>
                       <Plus className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -179,6 +188,47 @@ export default function ProtocolBuilder() {
                         </div>
                         <div>
                           <p className="text-sm font-medium">{item.title}</p>
+                          <p className="text-[10px] text-muted-foreground">{item.category}</p>
+                        </div>
+                      </div>
+                      <Plus className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                  ))}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="diet" className="flex-1 flex flex-col min-h-0 overflow-hidden m-0">
+                <div className="p-4 border-b">
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                      placeholder="Поиск рационов..." 
+                      className="pl-9 bg-muted/30" 
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="flex-1 overflow-y-auto p-2 space-y-2">
+                  {filteredDiets.map((item) => (
+                    <div 
+                      key={item.id} 
+                      className="flex items-center justify-between p-3 rounded-md border bg-card hover:bg-accent hover:text-accent-foreground cursor-pointer transition-colors group"
+                      onClick={() => addToDraft({ 
+                        id: item.id, 
+                        type: 'diet', 
+                        name: item.name, 
+                        defaultDosage: '', 
+                        category: item.category, 
+                        notes: item.description 
+                      })}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`h-8 w-8 rounded flex items-center justify-center bg-green-50 text-green-600 group-hover:bg-background`}>
+                          <Apple className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">{item.name}</p>
                           <p className="text-[10px] text-muted-foreground">{item.category}</p>
                         </div>
                       </div>
