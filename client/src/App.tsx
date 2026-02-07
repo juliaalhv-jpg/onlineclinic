@@ -16,6 +16,9 @@ import SpecialistProfile from "@/pages/settings/SpecialistProfile";
 import CRM from "@/pages/crm/CRM";
 import CalendarPage from "@/pages/calendar/Calendar";
 
+import BiomarkersReference from "@/pages/references/Biomarkers";
+import LabPanels from "@/pages/references/LabPanels";
+
 function Router() {
   return (
     <Switch>
@@ -28,6 +31,8 @@ function Router() {
       <Route path="/protocols" component={ProtocolBuilder} />
       <Route path="/patient-dashboard" component={ClientDashboard} />
       <Route path="/references" component={ReferencesGrid} />
+      <Route path="/references/biomarkers" component={BiomarkersReference} />
+      <Route path="/references/lab-panels" component={LabPanels} />
       <Route path="/references/supplements" component={ReferenceSupplements} />
       <Route path="/settings/profile" component={SpecialistProfile} />
       <Route path="/references/:any" component={ReferencesGrid} />
