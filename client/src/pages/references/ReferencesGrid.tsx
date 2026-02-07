@@ -6,13 +6,22 @@ import {
   FlaskConical, 
   ClipboardCheck, 
   HelpCircle,
-  ChevronRight
+  ChevronRight,
+  Moon
 } from "lucide-react";
 import { Link } from "wouter";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 const REFERENCE_TYPES = [
+  { 
+    title: "Образ жизни", 
+    desc: "Рекомендации по сну, стрессу и активности", 
+    icon: Moon, 
+    href: "/references/lifestyle",
+    color: "text-pink-600",
+    bg: "bg-pink-50"
+  },
   { 
     title: "БАД (Нутрицевтики)", 
     desc: "База препаратов, дозировок и брендов", 

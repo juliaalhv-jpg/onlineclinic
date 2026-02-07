@@ -26,17 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 
 // Mock Library Data
-const LIBRARY_ITEMS = [
-  { id: "lib-1", type: "supplement", name: "Magnesium Glycinate", defaultDosage: "400 mg", category: "Минералы" },
-  { id: "lib-2", type: "supplement", name: "Vitamin D3 + K2", defaultDosage: "5000 IU", category: "Витамины" },
-  { id: "lib-3", type: "supplement", name: "Omega-3 (EPA/DHA)", defaultDosage: "1000 mg", category: "Жирные кислоты" },
-  { id: "lib-4", type: "supplement", name: "Berberine", defaultDosage: "500 mg", category: "Экстракты" },
-  { id: "lib-5", type: "supplement", name: "Zinc Picolinate", defaultDosage: "25 mg", category: "Минералы" },
-  { id: "lib-6", type: "diet", name: "LCHF (Low Carb)", defaultDosage: "", category: "Питание" },
-  { id: "lib-7", type: "diet", name: "FODMAP", defaultDosage: "", category: "Питание" },
-  { id: "lib-8", type: "lifestyle", name: "Сон (Гигиена)", defaultDosage: "", category: "Образ жизни" },
-  { id: "lib-9", type: "lifestyle", name: "Медитация", defaultDosage: "15 мин", category: "Образ жизни" },
-];
+import { LIBRARY_ITEMS, MOCK_LIFESTYLE_RECOMMENDATIONS } from "@/lib/mockData";
 
 const PROTOCOLS_TEMPLATES = [
   { id: 't1', name: 'Базовый Детокс', category: 'Детоксикация', items: 5, duration: '4 недели' },
@@ -75,6 +65,11 @@ export default function ProtocolBuilder() {
     i.category.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const filteredLifestyle = MOCK_LIFESTYLE_RECOMMENDATIONS.filter(i =>
+    i.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    i.category.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <MainLayout>
       <div className="space-y-6 h-[calc(100vh-8rem)] flex flex-col">
@@ -110,8 +105,9 @@ export default function ProtocolBuilder() {
           {/* LEFT: Library */}
           <Card className="col-span-4 flex flex-col h-full border-r shadow-none rounded-none md:rounded-lg overflow-hidden">
             <Tabs defaultValue="library" className="flex flex-col h-full">
-              <TabsList className="w-full grid grid-cols-2 rounded-none border-b">
+              <TabsList className="w-full grid grid-cols-3 rounded-none border-b">
                 <TabsTrigger value="library">Библиотека</TabsTrigger>
+                <TabsTrigger value="lifestyle">Образ жизни</TabsTrigger>
                 <TabsTrigger value="templates">Шаблоны</TabsTrigger>
               </TabsList>
 
@@ -142,6 +138,47 @@ export default function ProtocolBuilder() {
                         </div>
                         <div>
                           <p className="text-sm font-medium">{item.name}</p>
+                          <p className="text-[10px] text-muted-foreground">{item.category}</p>
+                        </div>
+                      </div>
+                      <Plus className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                  ))}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="lifestyle" className="flex-1 flex flex-col min-h-0 overflow-hidden m-0">
+                <div className="p-4 border-b">
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                      placeholder="Поиск рекомендаций..." 
+                      className="pl-9 bg-muted/30" 
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="flex-1 overflow-y-auto p-2 space-y-2">
+                  {filteredLifestyle.map((item) => (
+                    <div 
+                      key={item.id} 
+                      className="flex items-center justify-between p-3 rounded-md border bg-card hover:bg-accent hover:text-accent-foreground cursor-pointer transition-colors group"
+                      onClick={() => addToDraft({ 
+                        id: item.id, 
+                        type: 'lifestyle', 
+                        name: item.title, 
+                        defaultDosage: '', 
+                        category: item.category, 
+                        notes: item.description 
+                      })}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`h-8 w-8 rounded flex items-center justify-center bg-pink-50 text-pink-600 group-hover:bg-background`}>
+                          <Moon className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">{item.title}</p>
                           <p className="text-[10px] text-muted-foreground">{item.category}</p>
                         </div>
                       </div>

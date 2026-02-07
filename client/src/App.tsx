@@ -27,6 +27,7 @@ import LabDetails from "@/pages/labs/LabDetails";
 
 import BiomarkersReference from "@/pages/references/Biomarkers";
 import LabPanels from "@/pages/references/LabPanels";
+import LifestyleRecommendations from "@/pages/references/LifestyleRecommendations";
 
 function Router() {
   return (
@@ -56,6 +57,7 @@ function Router() {
       <Route path="/references/biomarkers" component={BiomarkersReference} />
       <Route path="/references/lab-panels" component={LabPanels} />
       <Route path="/references/supplements" component={ReferenceSupplements} />
+      <Route path="/references/lifestyle" component={LifestyleRecommendations} />
       <Route path="/settings/profile" component={SpecialistProfile} />
       <Route path="/references/:any" component={ReferencesGrid} />
       <Route component={NotFound} />
