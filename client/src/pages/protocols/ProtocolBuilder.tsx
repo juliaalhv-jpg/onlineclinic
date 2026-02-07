@@ -106,7 +106,7 @@ export default function ProtocolBuilder() {
           <Card className="col-span-5 flex flex-col h-full border-r shadow-none rounded-none md:rounded-lg overflow-hidden">
             <Tabs defaultValue="library" className="flex flex-col h-full">
               <TabsList className="w-full grid grid-cols-3 rounded-none border-b h-14">
-                <TabsTrigger value="library">Библиотека</TabsTrigger>
+                <TabsTrigger value="library">БАД</TabsTrigger>
                 <TabsTrigger value="lifestyle" className="whitespace-normal leading-tight">Образ<br/>жизни</TabsTrigger>
                 <TabsTrigger value="templates">Шаблоны</TabsTrigger>
               </TabsList>
