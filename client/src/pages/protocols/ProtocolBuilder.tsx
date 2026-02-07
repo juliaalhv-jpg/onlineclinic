@@ -9,13 +9,15 @@ import {
   Pill,
   Apple,
   Moon,
-  Info
+  ClipboardList,
+  Clock,
+  Copy
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -34,6 +36,12 @@ const LIBRARY_ITEMS = [
   { id: "lib-7", type: "diet", name: "FODMAP", defaultDosage: "", category: "Питание" },
   { id: "lib-8", type: "lifestyle", name: "Сон (Гигиена)", defaultDosage: "", category: "Образ жизни" },
   { id: "lib-9", type: "lifestyle", name: "Медитация", defaultDosage: "15 мин", category: "Образ жизни" },
+];
+
+const PROTOCOLS_TEMPLATES = [
+  { id: 't1', name: 'Базовый Детокс', category: 'Детоксикация', items: 5, duration: '4 недели' },
+  { id: 't2', name: 'Антистресс Про', category: 'Нервная система', items: 3, duration: '2 месяца' },
+  { id: 't3', name: 'Здоровый кишечник (5R)', category: 'ЖКТ', items: 6, duration: '3 месяца' },
 ];
 
 export default function ProtocolBuilder() {
@@ -57,7 +65,7 @@ export default function ProtocolBuilder() {
   const handlePublish = () => {
     toast({
       title: "Протокол опубликован",
-      description: "Пациент получил уведомление и доступ к протоколу.",
+      description: "Клиент получил уведомление и доступ к протоколу.",
     });
     setTimeout(() => setLocation("/dashboard"), 1500);
   };
@@ -80,8 +88,8 @@ export default function ProtocolBuilder() {
               </Button>
             </Link>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">Новый протокол</h1>
-              <p className="text-sm text-muted-foreground">Конструктор назначений</p>
+              <h1 className="text-2xl font-bold tracking-tight">Конструктор протокола</h1>
+              <p className="text-sm text-muted-foreground">Создание программы оздоровления</p>
             </div>
           </div>
           <div className="flex gap-2">
@@ -100,29 +108,26 @@ export default function ProtocolBuilder() {
         <div className="grid grid-cols-12 gap-6 flex-1 min-h-0">
           
           {/* LEFT: Library */}
-          <Card className="col-span-4 flex flex-col h-full border-r shadow-none rounded-none md:rounded-lg">
-            <CardHeader className="pb-3 px-4">
-              <CardTitle className="text-base">Библиотека назначений</CardTitle>
-              <div className="relative mt-2">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input 
-                  placeholder="Поиск БАД, диет, рекомендаций..." 
-                  className="pl-9 bg-muted/30" 
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-            </CardHeader>
-            <CardContent className="flex-1 overflow-y-auto px-2 pb-2">
-              <Tabs defaultValue="all" className="w-full">
-                <TabsList className="w-full grid grid-cols-4 mb-4 h-9">
-                  <TabsTrigger value="all" className="text-xs">Все</TabsTrigger>
-                  <TabsTrigger value="supplements" className="text-xs">БАД</TabsTrigger>
-                  <TabsTrigger value="diet" className="text-xs">Еда</TabsTrigger>
-                  <TabsTrigger value="lifestyle" className="text-xs">Live</TabsTrigger>
-                </TabsList>
-                
-                <TabsContent value="all" className="space-y-2 mt-0">
+          <Card className="col-span-4 flex flex-col h-full border-r shadow-none rounded-none md:rounded-lg overflow-hidden">
+            <Tabs defaultValue="library" className="flex flex-col h-full">
+              <TabsList className="w-full grid grid-cols-2 rounded-none border-b">
+                <TabsTrigger value="library">Библиотека</TabsTrigger>
+                <TabsTrigger value="templates">Шаблоны</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="library" className="flex-1 flex flex-col min-h-0 overflow-hidden m-0">
+                <div className="p-4 border-b">
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                      placeholder="Поиск..." 
+                      className="pl-9 bg-muted/30" 
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="flex-1 overflow-y-auto p-2 space-y-2">
                   {filteredLibrary.map((item) => (
                     <div 
                       key={item.id} 
@@ -140,18 +145,34 @@ export default function ProtocolBuilder() {
                           <p className="text-[10px] text-muted-foreground">{item.category}</p>
                         </div>
                       </div>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 opacity-0 group-hover:opacity-100">
-                        <Plus className="h-4 w-4" />
-                      </Button>
+                      <Plus className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
                   ))}
-                </TabsContent>
-              </Tabs>
-            </CardContent>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="templates" className="flex-1 overflow-y-auto p-4 space-y-4 m-0">
+                {PROTOCOLS_TEMPLATES.map((tpl) => (
+                  <Card key={tpl.id} className="cursor-pointer hover:border-primary transition-colors group" onClick={() => toast({title: "Шаблон применен"})}>
+                    <CardContent className="p-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <Badge variant="secondary">{tpl.category}</Badge>
+                        <Copy className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                      </div>
+                      <h4 className="font-bold">{tpl.name}</h4>
+                      <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1"><Pill className="h-3 w-3" /> {tpl.items} поз.</span>
+                        <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {tpl.duration}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </TabsContent>
+            </Tabs>
           </Card>
 
           {/* RIGHT: Builder Canvas */}
-          <Card className="col-span-8 flex flex-col h-full bg-muted/10 shadow-inner">
+          <Card className="col-span-8 flex flex-col h-full bg-muted/10 shadow-inner overflow-hidden">
             <CardHeader className="pb-4 border-b bg-background rounded-t-lg">
               <div className="grid gap-4">
                 <div className="grid grid-cols-2 gap-4">
@@ -160,10 +181,10 @@ export default function ProtocolBuilder() {
                     <Input id="protocol-name" placeholder="Например: Базовая поддержка ЖКТ" className="font-medium" />
                   </div>
                   <div className="space-y-2">
-                    <Label>Пациент</Label>
+                    <Label>Клиент</Label>
                     <Select defaultValue="pat-1">
                       <SelectTrigger>
-                        <SelectValue placeholder="Выберите пациента" />
+                        <SelectValue placeholder="Выберите клиента" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="pat-1">Алексей Иванов</SelectItem>
@@ -178,12 +199,12 @@ export default function ProtocolBuilder() {
             <CardContent className="flex-1 overflow-y-auto p-6 space-y-4">
               {draftItems.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-muted-foreground border-2 border-dashed rounded-lg p-12">
-                  <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center mb-4">
-                    <Plus className="h-6 w-6" />
+                  <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center mb-4 text-muted-foreground/50">
+                    <ClipboardList className="h-6 w-6" />
                   </div>
                   <h3 className="text-lg font-medium">Протокол пуст</h3>
                   <p className="text-sm text-center max-w-xs mt-2">
-                    Выберите назначения из библиотеки слева, чтобы добавить их в этот протокол.
+                    Выберите назначения из библиотеки или примените шаблон, чтобы сформировать программу.
                   </p>
                 </div>
               ) : (
@@ -258,7 +279,7 @@ export default function ProtocolBuilder() {
                         </div>
 
                         <div className="space-y-1.5">
-                          <Label className="text-xs text-muted-foreground">Комментарий для пациента</Label>
+                          <Label className="text-xs text-muted-foreground">Комментарий для клиента</Label>
                           <Input 
                             className="h-8 text-sm bg-muted/20" 
                             placeholder="Например: Принимать после еды..." 
