@@ -143,6 +143,7 @@ export async function registerRoutes(
   app.use("/api/clients", requireAuth);
   app.use("/api/diary", requireAuth);
   app.use("/api/protocols", requireAuth);
+  app.use("/api/protocol-templates", requireAuth);
   app.use("/api/appointments", requireAuth);
   app.use("/api/labs", requireAuth);
   app.use("/api/lessons", requireAuth);
@@ -230,6 +231,10 @@ export async function registerRoutes(
   app.post("/api/diary", async (req, res) => {
     try {
       const entry = await storage.createDiaryEntry(req.body);
+      if (entry.clientId) {
+        const compliance = await storage.computeComplianceForClient(entry.clientId);
+        await storage.updateClient(entry.clientId, { compliance }).catch(() => {});
+      }
       return res.status(201).json(entry);
     } catch (error: any) {
       return res.status(500).json({ message: error.message });
@@ -318,6 +323,34 @@ export async function registerRoutes(
   app.delete("/api/protocols/:id", async (req, res) => {
     try {
       await storage.deleteProtocol(req.params.id);
+      return res.status(204).send();
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ============ PROTOCOL TEMPLATES ============
+  app.get("/api/protocol-templates", async (_req, res) => {
+    try {
+      const result = await storage.getProtocolTemplates();
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/protocol-templates", async (req, res) => {
+    try {
+      const template = await storage.createProtocolTemplate(req.body);
+      return res.status(201).json(template);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/protocol-templates/:id", async (req, res) => {
+    try {
+      await storage.deleteProtocolTemplate(req.params.id);
       return res.status(204).send();
     } catch (error: any) {
       return res.status(500).json({ message: error.message });
@@ -495,6 +528,15 @@ export async function registerRoutes(
   });
 
   // ============ DASHBOARD STATS ============
+  app.get("/api/dashboard/reminders", async (_req, res) => {
+    try {
+      const reminders = await storage.getFollowUpReminders();
+      return res.json(reminders);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
   app.get("/api/dashboard/stats", async (_req, res) => {
     try {
       const allClients = await storage.getClients();

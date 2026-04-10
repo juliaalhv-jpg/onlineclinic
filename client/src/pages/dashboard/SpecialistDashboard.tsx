@@ -6,7 +6,9 @@ import {
   Plus, 
   ChevronRight,
   Target,
-  Loader2
+  Loader2,
+  Bell,
+  CalendarCheck
 } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import type { Client, Appointment } from "@shared/schema";
 
 interface DashboardStats {
   activeClients: number;
@@ -22,9 +25,18 @@ interface DashboardStats {
   lowCompliance: number;
 }
 
+interface FollowUpReminder {
+  appointment: Appointment;
+  client: Client | undefined;
+}
+
 export default function SpecialistDashboard() {
   const { data: stats, isLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
+  });
+
+  const { data: reminders = [] } = useQuery<FollowUpReminder[]>({
+    queryKey: ["/api/dashboard/reminders"],
   });
 
   if (isLoading || !stats) {
@@ -44,7 +56,7 @@ export default function SpecialistDashboard() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Рабочий стол</h1>
-            <p className="text-muted-foreground mt-1">Доброе утро, Елена. Статистика по клиентам и задачам.</p>
+            <p className="text-muted-foreground mt-1">Статистика по клиентам и задачам.</p>
           </div>
           <div className="flex items-center gap-2">
              <Link href="/protocols">
@@ -156,12 +168,6 @@ export default function SpecialistDashboard() {
                             </div>
                          </div>
                        )}
-                       {i === 3 && (
-                         <div className="p-2 bg-background border rounded shadow-sm border-amber-200">
-                            <p className="text-xs font-semibold">Сергей Иванов</p>
-                            <p className="text-[10px] text-muted-foreground">Запись: 14:00</p>
-                         </div>
-                       )}
                        <div className="h-20 bg-muted/20 border-2 border-dashed rounded flex items-center justify-center text-muted-foreground/30">
                           <Plus className="h-4 w-4" />
                        </div>
@@ -198,26 +204,45 @@ export default function SpecialistDashboard() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className={reminders.length > 0 ? "border-blue-200 bg-blue-50/30" : ""}>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Задачи на сегодня</CardTitle>
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Bell className={`h-4 w-4 ${reminders.length > 0 ? "text-blue-600" : "text-muted-foreground"}`} />
+                  Последующий контроль
+                  {reminders.length > 0 && (
+                    <Badge className="ml-auto bg-blue-100 text-blue-700 border-blue-200 text-[10px]">
+                      {reminders.length}
+                    </Badge>
+                  )}
+                </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                 {[
-                   { label: "Проверить анализы", client: "Алексей И.", icon: Activity },
-                   { label: "Отправить КП", client: "Мария П.", icon: FileCheck },
-                 ].map((task, i) => (
-                   <div key={i} className="flex items-center gap-3">
-                      <div className="h-8 w-8 rounded bg-muted flex items-center justify-center text-muted-foreground">
-                         <task.icon className="h-4 w-4" />
-                      </div>
+              <CardContent className="space-y-3">
+                {reminders.length === 0 ? (
+                  <div className="text-center py-4 text-muted-foreground">
+                    <CalendarCheck className="h-8 w-8 mx-auto mb-2 opacity-20" />
+                    <p className="text-xs">Нет завершённых консультаций за последние 7 дней без последующего контроля</p>
+                  </div>
+                ) : (
+                  reminders.slice(0, 4).map(({ appointment, client }) => (
+                    <div key={appointment.id} className="flex items-start gap-3 p-2 rounded bg-background border border-blue-100">
+                      <div className="h-2 w-2 rounded-full bg-blue-500 mt-1.5 shrink-0" />
                       <div className="flex-1 min-w-0">
-                         <p className="text-xs font-semibold truncate">{task.label}</p>
-                         <p className="text-[10px] text-muted-foreground">{task.client}</p>
+                        <p className="text-xs font-bold truncate">{client?.fullName ?? "Клиент"}</p>
+                        <p className="text-[10px] text-muted-foreground truncate">{appointment.title}</p>
+                        <p className="text-[10px] text-blue-600 mt-0.5">
+                          {new Date(appointment.start).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}
+                        </p>
                       </div>
-                      <Button variant="ghost" size="icon" className="h-6 w-6"><ChevronRight className="h-3 w-3" /></Button>
-                   </div>
-                 ))}
+                      {client && (
+                        <Link href={`/patients/${client.id}`}>
+                          <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0">
+                            <ChevronRight className="h-3 w-3" />
+                          </Button>
+                        </Link>
+                      )}
+                    </div>
+                  ))
+                )}
               </CardContent>
             </Card>
           </div>

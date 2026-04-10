@@ -15,7 +15,8 @@ import {
   Camera,
   Image as ImageIcon,
   X,
-  Loader2
+  Loader2,
+  Activity
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -217,7 +218,8 @@ export default function FoodDiaryPage() {
         snacks: "",
         snacksWeight: "",
         snacksPhoto: null,
-        comments: ""
+        comments: "",
+        symptoms: [],
       });
       toast({
         title: "Дневник отправлен",
@@ -225,6 +227,12 @@ export default function FoodDiaryPage() {
       });
     },
   });
+
+  const SYMPTOM_OPTIONS = [
+    "Вздутие живота", "Изжога", "Тошнота", "Боль в животе",
+    "Усталость", "Головная боль", "Нарушение сна", "Раздражительность",
+    "Запор", "Диарея", "Сыпь", "Ломота в суставах",
+  ];
 
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split('T')[0],
@@ -241,8 +249,18 @@ export default function FoodDiaryPage() {
     snacks: "",
     snacksWeight: "",
     snacksPhoto: null as string | null,
-    comments: ""
+    comments: "",
+    symptoms: [] as string[],
   });
+
+  const toggleSymptom = (symptom: string) => {
+    setFormData(prev => ({
+      ...prev,
+      symptoms: prev.symptoms.includes(symptom)
+        ? prev.symptoms.filter(s => s !== symptom)
+        : [...prev.symptoms, symptom],
+    }));
+  };
 
   const handleSubmit = () => {
     if (!formData.date) {
@@ -276,6 +294,7 @@ export default function FoodDiaryPage() {
       drinks: formData.drinks,
       snacks: formData.snacks,
       comments: formData.comments,
+      symptoms: formData.symptoms,
       portionWeights,
       mealPhotos
     });
@@ -435,6 +454,18 @@ export default function FoodDiaryPage() {
                                )}
                             </div>
                           )}
+                          {(entry.symptoms as string[] | null)?.length > 0 && (
+                            <div className="col-span-full border-t pt-3 mt-1">
+                              <div className="text-xs font-semibold text-amber-700 uppercase flex items-center gap-1 mb-2">
+                                <Activity className="h-3 w-3" /> Симптомы
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                {(entry.symptoms as string[]).map(s => (
+                                  <span key={s} className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full text-xs">{s}</span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </CardContent>
                       </Card>
 
@@ -558,10 +589,39 @@ export default function FoodDiaryPage() {
                     <Label htmlFor="comments">КОММЕНТАРИИ</Label>
                     <Textarea 
                       id="comments" 
-                      placeholder="Самочувствие, симптомы, уровень энергии..."
+                      placeholder="Самочувствие, уровень энергии..."
                       value={formData.comments}
                       onChange={(e) => setFormData({...formData, comments: e.target.value})}
                     />
+                  </div>
+
+                  <div className="space-y-3 p-4 bg-amber-50/60 rounded-lg border border-amber-100">
+                    <Label className="flex items-center gap-2 text-amber-800">
+                      <Activity className="h-4 w-4" />
+                      СИМПТОМЫ ЗА ДЕНЬ
+                    </Label>
+                    <p className="text-xs text-amber-700/80">Отметьте симптомы, которые вы заметили сегодня:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {SYMPTOM_OPTIONS.map((symptom) => (
+                        <button
+                          key={symptom}
+                          type="button"
+                          onClick={() => toggleSymptom(symptom)}
+                          className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
+                            formData.symptoms.includes(symptom)
+                              ? "bg-amber-500 text-white border-amber-500"
+                              : "bg-white text-amber-800 border-amber-200 hover:border-amber-400"
+                          }`}
+                        >
+                          {symptom}
+                        </button>
+                      ))}
+                    </div>
+                    {formData.symptoms.length > 0 && (
+                      <p className="text-xs text-amber-700">
+                        Выбрано: {formData.symptoms.join(", ")}
+                      </p>
+                    )}
                   </div>
                 </div>
 

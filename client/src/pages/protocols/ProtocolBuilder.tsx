@@ -13,7 +13,9 @@ import {
   Clock,
   Copy,
   Table,
-  Eye
+  Eye,
+  BookTemplate,
+  Loader2
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { MainLayout } from "@/components/layout/MainLayout";
@@ -28,15 +30,13 @@ import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from "@/components/ui/dialog";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { ProtocolTemplate } from "@shared/schema";
 
 // Mock Library Data
 import { LIBRARY_ITEMS, MOCK_LIFESTYLE_RECOMMENDATIONS, SUPPLEMENTS_DB, DIET_PROTOCOLS } from "@/lib/mockData";
-
-const PROTOCOLS_TEMPLATES = [
-  { id: 't1', name: 'Базовый Детокс', category: 'Детоксикация', items: 5, duration: '4 недели' },
-  { id: 't2', name: 'Антистресс Про', category: 'Нервная система', items: 3, duration: '2 месяца' },
-  { id: 't3', name: 'Здоровый кишечник (5R)', category: 'ЖКТ', items: 6, duration: '3 месяца' },
-];
 
 export default function ProtocolBuilder() {
   const [_, setLocation] = useLocation();
@@ -44,6 +44,47 @@ export default function ProtocolBuilder() {
   const [draftItems, setDraftItems] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [showPreview, setShowPreview] = useState(false);
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
+  const [templateName, setTemplateName] = useState("");
+  const [templateCategory, setTemplateCategory] = useState("");
+
+  const { data: templates = [], isLoading: templatesLoading } = useQuery<ProtocolTemplate[]>({
+    queryKey: ["/api/protocol-templates"],
+  });
+
+  const saveTemplateMutation = useMutation({
+    mutationFn: async (data: { name: string; category: string; items: any[] }) => {
+      return apiRequest("POST", "/api/protocol-templates", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/protocol-templates"] });
+      setShowSaveDialog(false);
+      setTemplateName("");
+      setTemplateCategory("");
+      toast({ title: "Шаблон сохранён", description: "Шаблон протокола добавлен в библиотеку." });
+    },
+  });
+
+  const deleteTemplateMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest("DELETE", `/api/protocol-templates/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/protocol-templates"] });
+      toast({ title: "Шаблон удалён" });
+    },
+  });
+
+  const loadTemplate = (template: ProtocolTemplate) => {
+    const items = (template.items || []).map((item: any) => ({
+      ...item,
+      uniqueId: Math.random().toString(),
+      intakeTime: item.intakeTime || [],
+      intakeRelation: item.intakeRelation || "",
+    }));
+    setDraftItems(items);
+    toast({ title: "Шаблон применён", description: `Загружен: ${template.name}` });
+  };
 
   const addToDraft = (item: any) => {
     setDraftItems([...draftItems, { 
@@ -188,9 +229,13 @@ export default function ProtocolBuilder() {
               <Eye className="mr-2 h-4 w-4" />
               {showPreview ? "Редактор" : "Предпросмотр схемы"}
             </Button>
-            <Button variant="outline">
+            <Button
+              variant="outline"
+              disabled={draftItems.length === 0}
+              onClick={() => setShowSaveDialog(true)}
+            >
               <Save className="mr-2 h-4 w-4" />
-              Черновик
+              Сохранить шаблон
             </Button>
             <Button onClick={handlePublish}>
               <Send className="mr-2 h-4 w-4" />
@@ -359,21 +404,59 @@ export default function ProtocolBuilder() {
               </TabsContent>
 
               <TabsContent value="templates" className="flex-1 overflow-y-auto p-4 space-y-4 m-0">
-                {PROTOCOLS_TEMPLATES.map((tpl) => (
-                  <Card key={tpl.id} className="cursor-pointer hover:border-primary transition-colors group" onClick={() => toast({title: "Шаблон применен"})}>
-                    <CardContent className="p-4">
-                      <div className="flex justify-between items-start mb-2">
-                        <Badge variant="secondary">{tpl.category}</Badge>
-                        <Copy className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                      </div>
-                      <h4 className="font-bold">{tpl.name}</h4>
-                      <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1"><Pill className="h-3 w-3" /> {tpl.items} поз.</span>
-                        <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {tpl.duration}</span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                {templatesLoading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                  </div>
+                ) : templates.length === 0 ? (
+                  <div className="text-center py-10 text-muted-foreground">
+                    <ClipboardList className="h-10 w-10 mx-auto mb-3 opacity-20" />
+                    <p className="text-sm font-medium">Нет сохранённых шаблонов</p>
+                    <p className="text-xs opacity-70 mt-1">Составьте протокол и нажмите «Сохранить шаблон»</p>
+                  </div>
+                ) : (
+                  templates.map((tpl) => (
+                    <Card key={tpl.id} className="hover:border-primary transition-colors group">
+                      <CardContent className="p-4">
+                        <div className="flex justify-between items-start mb-2">
+                          {tpl.category ? <Badge variant="secondary">{tpl.category}</Badge> : <span />}
+                          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 text-primary"
+                              onClick={() => loadTemplate(tpl)}
+                              title="Загрузить шаблон"
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 text-destructive"
+                              onClick={() => deleteTemplateMutation.mutate(tpl.id)}
+                              title="Удалить шаблон"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                        <h4 className="font-bold">{tpl.name}</h4>
+                        <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1"><Pill className="h-3 w-3" /> {(tpl.items || []).length} поз.</span>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="mt-3 w-full text-xs h-7"
+                          onClick={() => loadTemplate(tpl)}
+                        >
+                          Применить шаблон
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
               </TabsContent>
             </Tabs>
           </Card>
@@ -534,6 +617,51 @@ export default function ProtocolBuilder() {
         </div>
         )}
       </div>
+
+      <Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Сохранить как шаблон</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label>Название шаблона</Label>
+              <Input
+                placeholder="Например: Базовый детокс"
+                value={templateName}
+                onChange={(e) => setTemplateName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Категория (необязательно)</Label>
+              <Input
+                placeholder="Например: ЖКТ, Детоксикация..."
+                value={templateCategory}
+                onChange={(e) => setTemplateCategory(e.target.value)}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Будет сохранено {draftItems.length} позиций. Шаблон появится во вкладке «Шаблоны» и его можно будет применить к любому клиенту.
+            </p>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Отмена</Button>
+            </DialogClose>
+            <Button
+              disabled={!templateName.trim() || saveTemplateMutation.isPending}
+              onClick={() => saveTemplateMutation.mutate({
+                name: templateName.trim(),
+                category: templateCategory.trim(),
+                items: draftItems.map(({ uniqueId, ...item }) => item),
+              })}
+            >
+              {saveTemplateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Сохранить
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </MainLayout>
   );
 }

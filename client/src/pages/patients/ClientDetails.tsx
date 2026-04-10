@@ -34,7 +34,8 @@ import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { Client, Protocol, Lesson, ClientNote } from "@shared/schema";
+import type { Client, Protocol, Lesson, ClientNote, LabResult } from "@shared/schema";
+import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 import { QuestionnaireReview } from "./components/QuestionnaireReview";
 import { AddAnalysisDialog } from "./components/AddAnalysisDialog";
@@ -59,6 +60,21 @@ export default function ClientDetails() {
   const { data: notes = [], isLoading: isNotesLoading } = useQuery<ClientNote[]>({
     queryKey: [`/api/notes/${id}`],
   });
+
+  const { data: labResults = [] } = useQuery<LabResult[]>({
+    queryKey: [`/api/labs/client/${id}`],
+  });
+
+  const getBiomarkerTrend = (markerName: string, currentIndex: number) => {
+    const sorted = [...labResults].sort((a, b) => a.date.localeCompare(b.date));
+    if (currentIndex <= 0 || currentIndex >= sorted.length) return null;
+    const current = (sorted[currentIndex].biomarkerValues as any[])?.find((b: any) => b.name === markerName);
+    const previous = (sorted[currentIndex - 1].biomarkerValues as any[])?.find((b: any) => b.name === markerName);
+    if (!current || !previous) return null;
+    if (current.value > previous.value) return "up";
+    if (current.value < previous.value) return "down";
+    return "stable";
+  };
 
   const activeProtocol = protocols.find(p => p.status === "active");
 
@@ -300,6 +316,75 @@ export default function ClientDetails() {
                     </div>
                   </CardContent>
                 </Card>
+              </TabsContent>
+
+              <TabsContent value="labs" className="mt-6 space-y-4">
+                {labResults.length === 0 ? (
+                  <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-xl">
+                    <Activity className="h-10 w-10 mx-auto mb-3 opacity-20" />
+                    <p className="text-sm">Нет загруженных анализов</p>
+                    <Button variant="link" onClick={() => setIsAnalysisDialogOpen(true)}>
+                      Добавить анализ
+                    </Button>
+                  </div>
+                ) : (
+                  (() => {
+                    const sorted = [...labResults].sort((a, b) => b.date.localeCompare(a.date));
+                    return sorted.map((lab, idx) => {
+                      const sortedAsc = [...labResults].sort((a, b) => a.date.localeCompare(b.date));
+                      const ascIdx = sortedAsc.findIndex(l => l.id === lab.id);
+                      const values = (lab.biomarkerValues as any[]) ?? [];
+                      return (
+                        <Card key={lab.id}>
+                          <CardHeader className="pb-2">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <CardTitle className="text-base">{lab.name}</CardTitle>
+                                <CardDescription>{lab.date}</CardDescription>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Badge variant={lab.status === "normal" ? "default" : lab.status === "pending" ? "secondary" : "destructive"}>
+                                  {lab.status === "normal" ? "В норме" : lab.status === "pending" ? "Ожидание" : lab.status}
+                                </Badge>
+                                {lab.url && (
+                                  <a href={lab.url} target="_blank" rel="noopener noreferrer">
+                                    <Button variant="outline" size="sm" className="h-7 text-xs">Открыть файл</Button>
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          </CardHeader>
+                          {values.length > 0 && (
+                            <CardContent>
+                              <div className="space-y-2">
+                                {values.map((bm: any) => {
+                                  const trend = getBiomarkerTrend(bm.name, ascIdx);
+                                  const isOutOfRange = bm.normalMin !== undefined && bm.normalMax !== undefined
+                                    ? bm.value < bm.normalMin || bm.value > bm.normalMax
+                                    : false;
+                                  return (
+                                    <div key={bm.name} className={`flex items-center justify-between p-2 rounded-lg text-sm ${isOutOfRange ? 'bg-destructive/5 border border-destructive/20' : 'bg-muted/30'}`}>
+                                      <span className="font-medium">{bm.name}</span>
+                                      <div className="flex items-center gap-3">
+                                        <span className={isOutOfRange ? "text-destructive font-bold" : ""}>{bm.value} {bm.unit}</span>
+                                        {bm.normalMin !== undefined && bm.normalMax !== undefined && (
+                                          <span className="text-xs text-muted-foreground">({bm.normalMin}–{bm.normalMax})</span>
+                                        )}
+                                        {trend === "up" && <TrendingUp className="h-4 w-4 text-destructive" title="Рост" />}
+                                        {trend === "down" && <TrendingDown className="h-4 w-4 text-emerald-600" title="Снижение" />}
+                                        {trend === "stable" && <Minus className="h-4 w-4 text-muted-foreground" title="Без изменений" />}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </CardContent>
+                          )}
+                        </Card>
+                      );
+                    });
+                  })()
+                )}
               </TabsContent>
 
               <TabsContent value="anketa" className="mt-6">

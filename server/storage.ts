@@ -1,11 +1,12 @@
-import { eq } from "drizzle-orm";
+import { eq, and, gte, sql } from "drizzle-orm";
 import { db } from "./db";
 import {
-  users, clients, diaryEntries, protocols, appointments, labResults, lessons, clientNotes,
+  users, clients, diaryEntries, protocols, protocolTemplates, appointments, labResults, lessons, clientNotes,
   type User, type InsertUser,
   type Client, type InsertClient,
   type DiaryEntry, type InsertDiaryEntry,
   type Protocol, type InsertProtocol,
+  type ProtocolTemplate, type InsertProtocolTemplate,
   type Appointment, type InsertAppointment,
   type LabResult, type InsertLabResult,
   type Lesson, type InsertLesson,
@@ -29,6 +30,7 @@ export interface IStorage {
   createDiaryEntry(entry: InsertDiaryEntry): Promise<DiaryEntry>;
   updateDiaryEntry(id: string, data: Partial<InsertDiaryEntry>): Promise<DiaryEntry | undefined>;
   deleteDiaryEntry(id: string): Promise<void>;
+  computeComplianceForClient(clientId: string): Promise<number>;
 
   getProtocols(): Promise<Protocol[]>;
   getProtocolsByClient(clientId: string): Promise<Protocol[]>;
@@ -37,12 +39,18 @@ export interface IStorage {
   updateProtocol(id: string, data: Partial<InsertProtocol>): Promise<Protocol | undefined>;
   deleteProtocol(id: string): Promise<void>;
 
+  getProtocolTemplates(): Promise<ProtocolTemplate[]>;
+  getProtocolTemplate(id: string): Promise<ProtocolTemplate | undefined>;
+  createProtocolTemplate(template: InsertProtocolTemplate): Promise<ProtocolTemplate>;
+  deleteProtocolTemplate(id: string): Promise<void>;
+
   getAppointments(): Promise<Appointment[]>;
   getAppointmentsByClient(clientId: string): Promise<Appointment[]>;
   getAppointment(id: string): Promise<Appointment | undefined>;
   createAppointment(appointment: InsertAppointment): Promise<Appointment>;
   updateAppointment(id: string, data: Partial<InsertAppointment>): Promise<Appointment | undefined>;
   deleteAppointment(id: string): Promise<void>;
+  getFollowUpReminders(): Promise<{ appointment: Appointment; client: Client | undefined }[]>;
 
   getLabResults(): Promise<LabResult[]>;
   getLabResultsByClient(clientId: string): Promise<LabResult[]>;
@@ -127,6 +135,17 @@ export class DatabaseStorage implements IStorage {
     await db.delete(diaryEntries).where(eq(diaryEntries.id, id));
   }
 
+  async computeComplianceForClient(clientId: string): Promise<number> {
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const cutoff = thirtyDaysAgo.toISOString().split('T')[0];
+
+    const entries = await db.select().from(diaryEntries).where(eq(diaryEntries.clientId, clientId));
+    const recentEntries = entries.filter(e => e.date >= cutoff);
+    const uniqueDays = new Set(recentEntries.map(e => e.date)).size;
+    return Math.round((uniqueDays / 30) * 100);
+  }
+
   async getProtocols(): Promise<Protocol[]> {
     return db.select().from(protocols);
   }
@@ -154,6 +173,24 @@ export class DatabaseStorage implements IStorage {
     await db.delete(protocols).where(eq(protocols.id, id));
   }
 
+  async getProtocolTemplates(): Promise<ProtocolTemplate[]> {
+    return db.select().from(protocolTemplates);
+  }
+
+  async getProtocolTemplate(id: string): Promise<ProtocolTemplate | undefined> {
+    const [template] = await db.select().from(protocolTemplates).where(eq(protocolTemplates.id, id));
+    return template;
+  }
+
+  async createProtocolTemplate(template: InsertProtocolTemplate): Promise<ProtocolTemplate> {
+    const [created] = await db.insert(protocolTemplates).values(template).returning();
+    return created;
+  }
+
+  async deleteProtocolTemplate(id: string): Promise<void> {
+    await db.delete(protocolTemplates).where(eq(protocolTemplates.id, id));
+  }
+
   async getAppointments(): Promise<Appointment[]> {
     return db.select().from(appointments);
   }
@@ -179,6 +216,24 @@ export class DatabaseStorage implements IStorage {
 
   async deleteAppointment(id: string): Promise<void> {
     await db.delete(appointments).where(eq(appointments.id, id));
+  }
+
+  async getFollowUpReminders(): Promise<{ appointment: Appointment; client: Client | undefined }[]> {
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const allAppointments = await db.select().from(appointments);
+    const completed = allAppointments.filter(a =>
+      a.status === "completed" && new Date(a.start) >= sevenDaysAgo
+    );
+
+    const allClients = await db.select().from(clients);
+    const clientMap = new Map(allClients.map(c => [c.id, c]));
+
+    return completed.map(appointment => ({
+      appointment,
+      client: clientMap.get(appointment.clientId),
+    }));
   }
 
   async getLabResults(): Promise<LabResult[]> {

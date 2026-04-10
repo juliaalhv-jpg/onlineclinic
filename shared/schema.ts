@@ -49,6 +49,7 @@ export const diaryEntries = pgTable("diary_entries", {
   drinks: text("drinks").notNull().default(""),
   snacks: text("snacks").notNull().default(""),
   comments: text("comments").notNull().default(""),
+  symptoms: text("symptoms").array().notNull().default(sql`'{}'::text[]`),
   createdAt: timestamp("created_at").defaultNow(),
   specialistAnalysis: text("specialist_analysis"),
   aiAnalysis: text("ai_analysis"),
@@ -82,6 +83,26 @@ export const insertProtocolSchema = createInsertSchema(protocols).omit({ id: tru
 export type InsertProtocol = z.infer<typeof insertProtocolSchema>;
 export type Protocol = typeof protocols.$inferSelect;
 
+export const protocolTemplates = pgTable("protocol_templates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  category: text("category").notNull().default(""),
+  createdAt: timestamp("created_at").defaultNow(),
+  items: jsonb("items").$type<{
+    id: string;
+    type: string;
+    name: string;
+    dosage?: string;
+    frequency?: string;
+    duration?: string;
+    notes?: string;
+  }[]>().default([]),
+});
+
+export const insertProtocolTemplateSchema = createInsertSchema(protocolTemplates).omit({ id: true, createdAt: true });
+export type InsertProtocolTemplate = z.infer<typeof insertProtocolTemplateSchema>;
+export type ProtocolTemplate = typeof protocolTemplates.$inferSelect;
+
 export const appointments = pgTable("appointments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   clientId: varchar("client_id").notNull(),
@@ -105,6 +126,13 @@ export const labResults = pgTable("lab_results", {
   name: text("name").notNull(),
   status: text("status").notNull().default("pending"),
   url: text("url").notNull(),
+  biomarkerValues: jsonb("biomarker_values").$type<{
+    name: string;
+    value: number;
+    unit: string;
+    normalMin?: number;
+    normalMax?: number;
+  }[]>().default([]),
 });
 
 export const insertLabResultSchema = createInsertSchema(labResults).omit({ id: true });

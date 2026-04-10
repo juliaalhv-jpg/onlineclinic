@@ -64,11 +64,12 @@ Preferred communication style: Simple, everyday language.
 
 **Core Tables:**
 - `users` — Authentication (specialists, patients, admins) with role-based access
-- `clients` — Patient profiles with demographics, status, compliance, diagnoses, CRM stage
+- `clients` — Patient profiles with demographics, status, compliance (auto-computed), diagnoses, CRM stage
 - `protocols` — Treatment protocols with phases, supplements, status lifecycle (draft → active → completed)
-- `diary_entries` — Food diary entries (breakfast, lunch, dinner, drinks, snacks, symptoms)
+- `protocol_templates` — Reusable protocol templates (name, category, items JSONB) saved by specialists
+- `diary_entries` — Food diary entries (breakfast, lunch, dinner, drinks, snacks, comments, symptoms array)
 - `appointments` — Scheduled consultations
-- `lab_results` — Lab test results with biomarker values
+- `lab_results` — Lab test results with file URL and biomarkerValues JSONB for trend tracking
 - `lessons` — Knowledge base educational content
 - `client_notes` — Specialist notes on clients
 
