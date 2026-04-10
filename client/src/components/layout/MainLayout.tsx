@@ -18,8 +18,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { NotificationBell } from "@/components/NotificationBell";
 
 const NAVIGATION_ITEMS = [
-  { icon: Calendar, label: "Календарь", href: "/calendar" },
   { icon: LayoutDashboard, label: "Рабочий стол", href: "/dashboard" },
+  { icon: Calendar, label: "Календарь", href: "/calendar" },
   { icon: BarChart, label: "CRM", href: "/crm" },
   { icon: Users, label: "Клиенты", href: "/patients" },
   { icon: FileText, label: "Анализы", href: "/labs" },
@@ -77,10 +77,10 @@ export function Sidebar() {
             Инструменты
           </div>
           <Link
-            href="/settings/profile"
+            href="/settings"
             className={cn(
               "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-              location === "/settings/profile"
+              location.startsWith("/settings")
                 ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm"
                 : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
             )}

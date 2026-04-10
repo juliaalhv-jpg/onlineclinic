@@ -175,9 +175,9 @@ export default function Login() {
 
           <div className="space-y-6 max-w-lg">
             <h1 className="text-5xl font-extrabold leading-tight tracking-tighter">
-              Будущее<br />
-              Интегративной<br />
-              Медицины
+              Онлайн клиника<br />
+              интегративного<br />
+              питания
             </h1>
             <p className="text-xl text-primary-foreground/80 leading-relaxed font-medium">
               Платформа для ведения клиентов, управления протоколами и мониторинга здоровья в режиме реального времени.
@@ -235,11 +235,13 @@ export default function Login() {
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-blue-50 border border-blue-200">
-                <p className="text-xs text-blue-600 font-semibold mb-1">Демо-режим — ваш код:</p>
-                <p className="text-3xl font-mono font-bold text-blue-800 tracking-widest text-center">{demoCode}</p>
-                <p className="text-[10px] text-blue-400 text-center mt-1">В боевом режиме код придёт на телефон/email</p>
-              </div>
+              {demoCode && import.meta.env.DEV && (
+                <div className="p-4 rounded-xl bg-blue-50 border border-blue-200">
+                  <p className="text-xs text-blue-600 font-semibold mb-1">Режим разработки — ваш код:</p>
+                  <p className="text-3xl font-mono font-bold text-blue-800 tracking-widest text-center">{demoCode}</p>
+                  <p className="text-[10px] text-blue-400 text-center mt-1">В продакшне код придёт на телефон/email</p>
+                </div>
+              )}
 
               <div className="space-y-4">
                 <div className="space-y-2">
@@ -347,18 +349,14 @@ export default function Login() {
                     {!isSubmitting && <ArrowRight className="ml-2 h-4 w-4" />}
                   </Button>
 
-                  <div className="mt-4 p-4 bg-white rounded-xl border border-slate-200">
-                    <p className="text-xs text-slate-500 font-medium mb-2">Тестовые аккаунты:</p>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="p-2 bg-slate-50 rounded-lg">
-                        <p className="font-semibold text-slate-700 flex items-center gap-1"><Stethoscope className="h-3 w-3" /> Специалист</p>
-                        <p className="text-slate-500 mt-1">specialist / password</p>
-                      </div>
-                      <div className="p-2 bg-slate-50 rounded-lg">
-                        <p className="font-semibold text-slate-700 flex items-center gap-1"><ShieldCheck className="h-3 w-3" /> Клиент</p>
-                        <p className="text-slate-500 mt-1">client / password</p>
-                      </div>
-                    </div>
+                  <div className="mt-3 text-center">
+                    <button
+                      type="button"
+                      className="text-[10px] text-slate-300 hover:text-slate-400 transition-colors"
+                      onClick={() => { setEmail("demo"); setPassword("demo"); }}
+                    >
+                      ···
+                    </button>
                   </div>
                 </form>
               ) : (

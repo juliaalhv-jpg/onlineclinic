@@ -15,6 +15,7 @@ import ClientDashboard from "@/pages/dashboard/PatientDashboard";
 import ReferencesGrid from "@/pages/references/ReferencesGrid";
 import ReferenceSupplements from "@/pages/references/Supplements";
 import SpecialistProfile from "@/pages/settings/SpecialistProfile";
+import Settings from "@/pages/settings/Settings";
 import CRM from "@/pages/crm/CRM";
 import CalendarPage from "@/pages/calendar/Calendar";
 import QuestionnairePage from "@/pages/questionnaire/QuestionnairePage";
@@ -110,6 +111,7 @@ function Router() {
       <Route path="/references/diets">{() => <ProtectedRoute component={DietProtocols} />}</Route>
       <Route path="/references/services">{() => <ProtectedRoute component={ServicesReference} />}</Route>
       <Route path="/settings/profile">{() => <ProtectedRoute component={SpecialistProfile} />}</Route>
+      <Route path="/settings">{() => <ProtectedRoute component={Settings} />}</Route>
       <Route path="/references/:any">{() => <ProtectedRoute component={ReferencesGrid} />}</Route>
       <Route component={NotFound} />
     </Switch>
