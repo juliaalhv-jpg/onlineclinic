@@ -158,20 +158,14 @@ export default function LabsList() {
                         {report.date}
                       </div>
                     </TableCell>
-                    <TableCell>
-                      {report.status === 'analyzed' && (
-                        <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-emerald-200 shadow-none">
-                          <CheckCircle2 className="mr-1 h-3 w-3" /> Разобран
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      {report.status === 'analyzed' ? (
+                        <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-emerald-200 shadow-none cursor-default">
+                          <CheckCircle2 className="mr-1 h-3 w-3" /> Обработан
                         </Badge>
-                      )}
-                      {report.status === 'new' && (
-                        <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-blue-200 shadow-none">
-                          Новый
-                        </Badge>
-                      )}
-                      {report.status === 'processing' && (
-                        <Badge variant="outline" className="text-amber-700 bg-amber-50 border-amber-200">
-                          В обработке
+                      ) : (
+                        <Badge variant="outline" className="text-slate-500 bg-slate-50 border-slate-200 shadow-none cursor-default">
+                          Не обработан
                         </Badge>
                       )}
                     </TableCell>

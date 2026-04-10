@@ -6,11 +6,14 @@ import {
   MoreHorizontal, 
   Plus,
   ArrowUpDown,
-  Loader2
+  Loader2,
+  Send,
+  UserPlus
 } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   Table, 
@@ -28,13 +31,28 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useQuery } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import type { Client } from "@shared/schema";
+
+interface AddClientForm {
+  fullName: string;
+  phone: string;
+  email: string;
+  birthDate: string;
+  address: string;
+  crmStage: string;
+}
 
 export default function ClientsList() {
   const [searchTerm, setSearchTerm] = useState("");
+  const { toast } = useToast();
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [addForm, setAddForm] = useState<AddClientForm>({ fullName: "", phone: "", email: "", birthDate: "", address: "", crmStage: "new_lead" });
+  const [inviteSent, setInviteSent] = useState(false);
 
   const { data: clients = [], isLoading } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
@@ -53,8 +71,8 @@ export default function ClientsList() {
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Клиенты</h1>
             <p className="text-muted-foreground mt-1">Управление базой клиентов и мониторинг их статуса.</p>
           </div>
-          <Button className="shadow-lg shadow-primary/20">
-            <Plus className="mr-2 h-4 w-4" />
+          <Button className="shadow-lg shadow-primary/20 bg-[#0E8C8C] hover:bg-[#0C7A7A]" onClick={() => { setShowAddDialog(true); setInviteSent(false); }}>
+            <UserPlus className="mr-2 h-4 w-4" />
             Добавить клиента
           </Button>
         </div>
@@ -174,6 +192,80 @@ export default function ClientsList() {
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={showAddDialog} onOpenChange={(open) => { setShowAddDialog(open); if (!open) setInviteSent(false); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserPlus className="h-5 w-5 text-[#0E8C8C]" /> Добавить клиента
+            </DialogTitle>
+          </DialogHeader>
+          {!inviteSent ? (
+            <div className="space-y-4 py-2">
+              <div className="space-y-2">
+                <Label>ФИО *</Label>
+                <Input placeholder="Иванова Анна Сергеевна" value={addForm.fullName} onChange={(e) => setAddForm({ ...addForm, fullName: e.target.value })} autoComplete="off" />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Телефон *</Label>
+                  <Input type="tel" placeholder="+7 (999) 000-00-00" value={addForm.phone} onChange={(e) => setAddForm({ ...addForm, phone: e.target.value })} autoComplete="off" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Дата рождения</Label>
+                  <Input type="date" value={addForm.birthDate} onChange={(e) => setAddForm({ ...addForm, birthDate: e.target.value })} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Email</Label>
+                <Input type="email" placeholder="client@email.ru" value={addForm.email} onChange={(e) => setAddForm({ ...addForm, email: e.target.value })} autoComplete="off" />
+              </div>
+              <div className="space-y-2">
+                <Label>Адрес</Label>
+                <Input placeholder="г. Москва..." value={addForm.address} onChange={(e) => setAddForm({ ...addForm, address: e.target.value })} autoComplete="off" />
+              </div>
+              <div className="p-3 bg-amber-50 rounded-lg border border-amber-100 text-xs text-amber-700">
+                После сохранения клиент получит ссылку для регистрации в личном кабинете на email и телефон. ФИО, телефон и адрес будут заблокированы для изменения — клиент может только запросить корректировку через администратора.
+              </div>
+            </div>
+          ) : (
+            <div className="py-6 flex flex-col items-center gap-4 text-center">
+              <div className="h-16 w-16 rounded-full bg-emerald-100 flex items-center justify-center">
+                <Send className="h-8 w-8 text-emerald-600" />
+              </div>
+              <div>
+                <p className="font-semibold text-slate-900">Приглашение отправлено!</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Ссылка на регистрацию отправлена <span className="font-medium">{addForm.fullName}</span> на телефон {addForm.phone}{addForm.email ? ` и email ${addForm.email}` : ""}.
+                </p>
+              </div>
+              <p className="text-xs text-slate-400">Клиент появится в списке после завершения регистрации</p>
+            </div>
+          )}
+          <DialogFooter>
+            {!inviteSent ? (
+              <>
+                <Button variant="outline" onClick={() => setShowAddDialog(false)}>Отмена</Button>
+                <Button
+                  className="bg-[#0E8C8C] hover:bg-[#0C7A7A]"
+                  onClick={() => {
+                    if (!addForm.fullName || !addForm.phone) {
+                      toast({ title: "Ошибка", description: "Заполните ФИО и телефон", variant: "destructive" });
+                      return;
+                    }
+                    setInviteSent(true);
+                    toast({ title: "Клиент добавлен", description: "Ссылка отправлена на телефон и email" });
+                  }}
+                >
+                  <Send className="mr-2 h-4 w-4" /> Сохранить и отправить ссылку
+                </Button>
+              </>
+            ) : (
+              <Button className="bg-[#0E8C8C] hover:bg-[#0C7A7A]" onClick={() => setShowAddDialog(false)}>Закрыть</Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </MainLayout>
   );
 }

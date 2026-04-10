@@ -40,7 +40,7 @@ const messages = {
   month: 'Месяц',
   week: 'Неделя',
   day: 'День',
-  agenda: 'Повестка',
+  agenda: 'Событие',
   date: 'Дата',
   time: 'Время',
   event: 'Событие',

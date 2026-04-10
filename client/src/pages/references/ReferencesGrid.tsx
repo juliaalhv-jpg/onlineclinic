@@ -7,7 +7,8 @@ import {
   ClipboardCheck, 
   HelpCircle,
   ChevronRight,
-  Moon
+  Moon,
+  ShoppingBag
 } from "lucide-react";
 import { Link } from "wouter";
 import { MainLayout } from "@/components/layout/MainLayout";
@@ -85,6 +86,14 @@ const REFERENCE_TYPES = [
     href: "/references/diets",
     color: "text-green-600",
     bg: "bg-green-50"
+  },
+  { 
+    title: "Справочник услуг", 
+    desc: "Карточки услуг и программ с содержанием и стоимостью", 
+    icon: ShoppingBag, 
+    href: "/references/services",
+    color: "text-violet-600",
+    bg: "bg-violet-50"
   },
 ];
 

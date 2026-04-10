@@ -31,6 +31,7 @@ import BiomarkersReference from "@/pages/references/Biomarkers";
 import LabPanels from "@/pages/references/LabPanels";
 import LifestyleRecommendations from "@/pages/references/LifestyleRecommendations";
 import DietProtocols from "@/pages/references/DietProtocols";
+import ServicesReference from "@/pages/references/Services";
 import KnowledgeBase from "@/pages/knowledge/KnowledgeBase";
 import ClientKnowledgeBase from "@/pages/knowledge/ClientKnowledgeBase";
 import ClientLabs from "@/pages/dashboard/ClientLabs";
@@ -107,6 +108,7 @@ function Router() {
       <Route path="/references/supplements">{() => <ProtectedRoute component={ReferenceSupplements} />}</Route>
       <Route path="/references/lifestyle">{() => <ProtectedRoute component={LifestyleRecommendations} />}</Route>
       <Route path="/references/diets">{() => <ProtectedRoute component={DietProtocols} />}</Route>
+      <Route path="/references/services">{() => <ProtectedRoute component={ServicesReference} />}</Route>
       <Route path="/settings/profile">{() => <ProtectedRoute component={SpecialistProfile} />}</Route>
       <Route path="/references/:any">{() => <ProtectedRoute component={ReferencesGrid} />}</Route>
       <Route component={NotFound} />

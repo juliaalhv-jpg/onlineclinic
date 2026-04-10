@@ -18,13 +18,13 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 
 const NAVIGATION_ITEMS = [
+  { icon: Calendar, label: "Календарь", href: "/calendar" },
   { icon: LayoutDashboard, label: "Рабочий стол", href: "/dashboard" },
   { icon: BarChart, label: "CRM", href: "/crm" },
   { icon: Users, label: "Клиенты", href: "/patients" },
   { icon: FileText, label: "Анализы", href: "/labs" },
   { icon: ClipboardList, label: "Протоколы", href: "/protocols" },
   { icon: BookOpen, label: "База знаний", href: "/knowledge" },
-  { icon: Calendar, label: "Календарь", href: "/calendar" },
   { icon: BarChart, label: "Отчёты", href: "/reports" },
   { icon: Database, label: "Справочники", href: "/references" },
 ];

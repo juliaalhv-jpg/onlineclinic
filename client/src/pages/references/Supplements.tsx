@@ -3,7 +3,6 @@ import {
   Plus, 
   Search, 
   Filter, 
-  Download, 
   Upload, 
   MoreVertical,
   ChevronLeft,
@@ -52,12 +51,35 @@ export default function ReferenceSupplements() {
     });
   };
 
+  const [showImportDialog, setShowImportDialog] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+
   const handleSave = () => {
     if (editingItem) {
-        setItems(items.map(i => i.id === editingItem.id ? editingItem : i));
-        toast({ title: "БАД обновлен" });
-        setEditingItem(null);
+      const savedItem = { ...editingItem, status: editingItem.status || 'Draft' };
+      setItems(items.map(i => i.id === editingItem.id ? savedItem : i));
+      toast({ title: "БАД сохранён", description: "Статус: черновик" });
+      setEditingItem(null);
     }
+  };
+
+  const handleActivate = () => {
+    if (editingItem) {
+      const activated = { ...editingItem, status: 'Active' };
+      setItems(items.map(i => i.id === editingItem.id ? activated : i));
+      setEditingItem(activated);
+      toast({ title: "БАД активирован", description: "Теперь доступен для добавления в протоколы" });
+    }
+  };
+
+  const handleImportExcel = () => {
+    if (!importFile) {
+      toast({ title: "Выберите файл", variant: "destructive" });
+      return;
+    }
+    toast({ title: "Файл загружен", description: `${importFile.name} — данные импортированы в справочник` });
+    setImportFile(null);
+    setShowImportDialog(false);
   };
 
   const filteredItems = items.filter(item => 
@@ -75,11 +97,8 @@ export default function ReferenceSupplements() {
             <p className="text-muted-foreground">Единый справочник препаратов и добавок клиники</p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => handleAction("Импорт из Excel")}>
-              <Upload className="mr-2 h-4 w-4" /> Импорт
-            </Button>
-            <Button variant="outline" onClick={() => handleAction("Экспорт в Excel")}>
-              <Download className="mr-2 h-4 w-4" /> Экспорт
+            <Button variant="outline" onClick={() => setShowImportDialog(true)}>
+              <Upload className="mr-2 h-4 w-4" /> Импорт Excel
             </Button>
             <Button onClick={() => setEditingItem({ id: Math.random(), name: "", brand: "", form: "", status: "Draft", ingredients: [] })}>
               <Plus className="mr-2 h-4 w-4" /> Добавить
@@ -236,9 +255,61 @@ export default function ReferenceSupplements() {
                 </Tabs>
             </div>
           )}
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <div className="flex gap-2 flex-1">
+              <Button variant="outline" onClick={() => setEditingItem(null)}>Отмена</Button>
+              <Button variant="outline" onClick={handleSave} className="gap-2">
+                <Save className="h-4 w-4" /> Сохранить (черновик)
+              </Button>
+            </div>
+            {editingItem?.status !== 'Active' && (
+              <Button onClick={handleActivate} className="bg-emerald-600 hover:bg-emerald-700 gap-2">
+                Активировать
+              </Button>
+            )}
+            {editingItem?.status === 'Active' && (
+              <Badge className="bg-emerald-100 text-emerald-700 border-emerald-200 self-center">
+                Активно — доступно в протоколах
+              </Badge>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Upload className="h-5 w-5 text-primary" /> Импорт БАД из Excel
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <p className="text-sm text-muted-foreground">
+              Загрузите Excel-файл с колонками: <strong>Название, Бренд, Форма, Активное вещество, Статус</strong>. Значения сопоставляются автоматически по номеру и названию колонки.
+            </p>
+            <div className="border-2 border-dashed rounded-xl p-8 text-center relative hover:bg-muted/30 transition-colors">
+              <input
+                type="file"
+                accept=".xlsx,.xls,.csv"
+                className="absolute inset-0 opacity-0 cursor-pointer"
+                onChange={(e) => setImportFile(e.target.files?.[0] || null)}
+              />
+              <Upload className="mx-auto h-10 w-10 text-muted-foreground mb-3" />
+              {importFile ? (
+                <p className="text-sm font-medium text-emerald-700">{importFile.name}</p>
+              ) : (
+                <>
+                  <p className="text-sm font-medium">Нажмите или перетащите файл</p>
+                  <p className="text-xs text-muted-foreground mt-1">Форматы: .xlsx, .xls, .csv</p>
+                </>
+              )}
+            </div>
+          </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditingItem(null)}>Отмена</Button>
-            <Button onClick={handleSave}>Сохранить</Button>
+            <Button variant="outline" onClick={() => { setShowImportDialog(false); setImportFile(null); }}>Отмена</Button>
+            <Button onClick={handleImportExcel} className="bg-[#0E8C8C] hover:bg-[#0C7A7A]">
+              <Upload className="mr-2 h-4 w-4" /> Загрузить
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -94,7 +94,7 @@ export function AddAnalysisDialog({ open, onOpenChange, clientName }: AddAnalysi
 
   const handleUploadToCabinet = () => {
     // Generate Title intelligently
-    let title = "Назначение анализов";
+    let title = "Анализы";
     if (selectedPanelObjects.length === 1 && selectedBiomarkerObjects.length === 0) {
       title = selectedPanelObjects[0].title;
     } else if (selectedPanelObjects.length > 0) {
@@ -164,7 +164,7 @@ export function AddAnalysisDialog({ open, onOpenChange, clientName }: AddAnalysi
         <DialogHeader className="px-6 py-4 border-b shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <FlaskConical className="h-5 w-5 text-primary" />
-            Назначение анализов
+            Анализы
           </DialogTitle>
           <DialogDescription>
             Выберите готовые панели или отдельные биомаркеры для клиента {clientName}
