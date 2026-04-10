@@ -165,3 +165,18 @@ export const clientNotes = pgTable("client_notes", {
 export const insertClientNoteSchema = createInsertSchema(clientNotes).omit({ id: true });
 export type InsertClientNote = z.infer<typeof insertClientNoteSchema>;
 export type ClientNote = typeof clientNotes.$inferSelect;
+
+export const notifications = pgTable("notifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  type: text("type").notNull().default("info"),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  read: boolean("read").notNull().default(false),
+  link: text("link"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertNotificationSchema = createInsertSchema(notifications).omit({ id: true, createdAt: true });
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type Notification = typeof notifications.$inferSelect;

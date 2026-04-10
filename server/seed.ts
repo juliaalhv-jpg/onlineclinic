@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { users, clients, diaryEntries, protocols, appointments, labResults, lessons } from "@shared/schema";
+import { users, clients, diaryEntries, protocols, appointments, labResults, lessons, notifications } from "@shared/schema";
 import bcrypt from "bcryptjs";
 
 export async function seedDatabase() {
@@ -204,6 +204,49 @@ export async function seedDatabase() {
       category: "Образ жизни",
       content: "Почему важно ложиться спать сегодня, а просыпаться завтра...",
       files: [],
+    },
+  ]);
+
+  await db.insert(notifications).values([
+    {
+      userId: "spec-1",
+      type: "lab",
+      title: "Новые анализы загружены",
+      message: "Алексей Иванов загрузил результаты общего анализа крови. Требует проверки.",
+      read: false,
+      link: "/labs",
+    },
+    {
+      userId: "spec-1",
+      type: "diary",
+      title: "Дневник питания заполнен",
+      message: "Мария Петрова заполнила дневник питания за 3 дня подряд. Отличный прогресс!",
+      read: false,
+      link: "/diary",
+    },
+    {
+      userId: "spec-1",
+      type: "appointment",
+      title: "Напоминание о приёме",
+      message: "Консультация с Иваном Сидоровым через 1 час. Подготовьте протокол.",
+      read: false,
+      link: "/calendar",
+    },
+    {
+      userId: "spec-1",
+      type: "warning",
+      title: "Низкая приверженность",
+      message: "Клиент Петрова М.С. не заполняла дневник 7 дней. Комплаентность упала до 28%.",
+      read: false,
+      link: "/patients",
+    },
+    {
+      userId: "spec-1",
+      type: "protocol",
+      title: "Протокол завершён",
+      message: "Протокол «Базовая нутриподдержка» для Алексея Иванова успешно завершён.",
+      read: true,
+      link: "/protocols",
     },
   ]);
 

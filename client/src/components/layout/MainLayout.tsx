@@ -9,13 +9,13 @@ import {
   Calendar, 
   BarChart,
   LogOut,
-  Bell,
   Database
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { NotificationBell } from "@/components/NotificationBell";
 
 const NAVIGATION_ITEMS = [
   { icon: Calendar, label: "Календарь", href: "/calendar" },
@@ -128,11 +128,8 @@ export function Topbar() {
           Панель управления
         </h1>
       </div>
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" className="relative">
-          <Bell className="h-5 w-5 text-muted-foreground" />
-          <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-destructive" />
-        </Button>
+      <div className="flex items-center gap-2">
+        <NotificationBell />
       </div>
     </header>
   );
