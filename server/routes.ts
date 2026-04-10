@@ -514,7 +514,12 @@ export async function registerRoutes(
 
   app.post("/api/appointments", async (req, res) => {
     try {
-      const appointment = await storage.createAppointment(req.body);
+      const body = {
+        ...req.body,
+        start: req.body.start ? new Date(req.body.start) : undefined,
+        end: req.body.end ? new Date(req.body.end) : undefined,
+      };
+      const appointment = await storage.createAppointment(body);
       return res.status(201).json(appointment);
     } catch (error: any) {
       return res.status(500).json({ message: error.message });
@@ -523,7 +528,12 @@ export async function registerRoutes(
 
   app.patch("/api/appointments/:id", async (req, res) => {
     try {
-      const appointment = await storage.updateAppointment(req.params.id, req.body);
+      const body = {
+        ...req.body,
+        ...(req.body.start ? { start: new Date(req.body.start) } : {}),
+        ...(req.body.end ? { end: new Date(req.body.end) } : {}),
+      };
+      const appointment = await storage.updateAppointment(req.params.id, body);
       if (!appointment) return res.status(404).json({ message: "Appointment not found" });
       return res.json(appointment);
     } catch (error: any) {
