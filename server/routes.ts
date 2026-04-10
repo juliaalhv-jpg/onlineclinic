@@ -5,6 +5,12 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import bcrypt from "bcryptjs";
+import OpenAI from "openai";
+
+const openai = new OpenAI({
+  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+});
 
 declare module "express-session" {
   interface SessionData {
@@ -708,6 +714,48 @@ export async function registerRoutes(
       });
     } catch (error: any) {
       return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/labs/:id/ai-analysis", async (req: Request, res: Response) => {
+    try {
+      const { labData } = req.body;
+      if (!labData || !Array.isArray(labData) || labData.length === 0) {
+        return res.status(400).json({ message: "Lab data is required" });
+      }
+
+      const labText = labData
+        .map((row: any) => `${row.indicator}: ${row.result} ${row.unit} (референс: ${row.reference}, оптимум: ${row.optimum})`)
+        .join("\n");
+
+      const systemPrompt = `Ты — клинический нутрициолог и эксперт по функциональной медицине. Ты анализируешь лабораторные анализы с точки зрения нутритивного статуса и функционального здоровья — не только по лабораторным нормам, но и по функциональным оптимумам. 
+
+Твоя задача: дать краткую, чёткую клиническую интерпретацию анализов. Выдели ключевые отклонения, их клинический смысл и приоритеты коррекции.
+
+Правила:
+- Отвечай на русском языке
+- Пиши лаконично (3-5 предложений максимум)
+- Выделяй главные нарушения жирным текстом через ** **
+- Не используй списки и заголовки — только связный текст
+- Обязательно упоминай конкретные значения из анализа
+- Заканчивай рекомендацией по приоритету коррекции`;
+
+      const userMessage = `Результаты анализов пациента:\n${labText}\n\nДай клиническую интерпретацию с точки зрения нутритивного статуса.`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userMessage },
+        ],
+        max_tokens: 400,
+      });
+
+      const analysis = completion.choices[0]?.message?.content || "";
+      return res.json({ analysis });
+    } catch (error: any) {
+      console.error("AI analysis error:", error);
+      return res.status(500).json({ message: error.message || "AI analysis failed" });
     }
   });
 
