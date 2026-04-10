@@ -2,6 +2,7 @@ import { eq, and, gte, sql, inArray } from "drizzle-orm";
 import { db } from "./db";
 import {
   users, clients, diaryEntries, protocols, protocolTemplates, appointments, labResults, lessons, clientNotes, notifications,
+  signedDocuments, appSettings,
   type User, type InsertUser,
   type Client, type InsertClient,
   type DiaryEntry, type InsertDiaryEntry,
@@ -12,6 +13,7 @@ import {
   type Lesson, type InsertLesson,
   type ClientNote, type InsertClientNote,
   type Notification, type InsertNotification,
+  type SignedDocument,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -75,6 +77,16 @@ export interface IStorage {
   markNotificationRead(id: string): Promise<void>;
   markAllNotificationsRead(userId: string): Promise<void>;
   deleteNotification(id: string): Promise<void>;
+
+  getClientByUserId(userId: string): Promise<Client | undefined>;
+  getClientByEmail(email: string): Promise<Client | undefined>;
+  linkClientToUser(clientId: string, userId: string): Promise<void>;
+
+  getSignedDocuments(userId: string): Promise<SignedDocument[]>;
+  signDocument(userId: string, docType: string, ipAddress?: string): Promise<SignedDocument>;
+
+  getAppSetting(key: string): Promise<string | null>;
+  setAppSetting(key: string, value: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -341,6 +353,43 @@ export class DatabaseStorage implements IStorage {
 
   async deleteNotification(id: string): Promise<void> {
     await db.delete(notifications).where(eq(notifications.id, id));
+  }
+
+  async getClientByUserId(userId: string): Promise<Client | undefined> {
+    const [client] = await db.select().from(clients).where(eq(clients.userId, userId));
+    return client;
+  }
+
+  async getClientByEmail(email: string): Promise<Client | undefined> {
+    if (!email) return undefined;
+    const [client] = await db.select().from(clients).where(eq(clients.email, email));
+    return client;
+  }
+
+  async linkClientToUser(clientId: string, userId: string): Promise<void> {
+    await db.update(clients).set({ userId }).where(eq(clients.id, clientId));
+  }
+
+  async getSignedDocuments(userId: string): Promise<SignedDocument[]> {
+    return db.select().from(signedDocuments).where(eq(signedDocuments.userId, userId));
+  }
+
+  async signDocument(userId: string, docType: string, ipAddress?: string): Promise<SignedDocument> {
+    const [existing] = await db.select().from(signedDocuments)
+      .where(and(eq(signedDocuments.userId, userId), eq(signedDocuments.docType, docType)));
+    if (existing) return existing;
+    const [created] = await db.insert(signedDocuments).values({ userId, docType, ipAddress }).returning();
+    return created;
+  }
+
+  async getAppSetting(key: string): Promise<string | null> {
+    const [row] = await db.select().from(appSettings).where(eq(appSettings.key, key));
+    return row?.value ?? null;
+  }
+
+  async setAppSetting(key: string, value: string): Promise<void> {
+    await db.insert(appSettings).values({ key, value })
+      .onConflictDoUpdate({ target: appSettings.key, set: { value, updatedAt: new Date() } });
   }
 }
 

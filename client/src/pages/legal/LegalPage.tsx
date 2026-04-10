@@ -1,11 +1,15 @@
 import { useState } from "react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { 
   ChevronLeft, 
   CheckCircle2, 
   ShieldCheck, 
   FileSignature, 
-  Lock 
+  Lock,
+  Loader2,
+  SmartphoneIcon,
+  RefreshCw,
+  AlertCircle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,73 +24,132 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+
+interface SignStatus {
+  contract?: boolean;
+  disclaimer?: boolean;
+  [key: string]: boolean | undefined;
+}
 
 export default function LegalPage() {
-  const [location, setLocation] = useLocation();
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const [contractSigned, setContractSigned] = useState(false);
-  const [disclaimerSigned, setDisclaimerSigned] = useState(false);
+  const qc = useQueryClient();
+
   const [isSmsModalOpen, setIsSmsModalOpen] = useState(false);
   const [smsCode, setSmsCode] = useState("");
   const [signingType, setSigningType] = useState<"contract" | "disclaimer" | null>(null);
+  const [signInfo, setSignInfo] = useState<{ smsSent: boolean; phone: string | null; demoCode: string } | null>(null);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isResending, setIsResending] = useState(false);
 
-  const initiateSigning = (type: "contract" | "disclaimer") => {
+  const { data: signStatus = {}, isLoading } = useQuery<SignStatus>({
+    queryKey: ["/api/legal/status"],
+  });
+
+  const contractSigned = signStatus.contract === true;
+  const disclaimerSigned = signStatus.disclaimer === true;
+
+  const initiateSigning = async (type: "contract" | "disclaimer") => {
     setSigningType(type);
-    setIsSmsModalOpen(true);
-    // Simulate SMS send
-    toast({
-      title: "Код отправлен",
-      description: "Код подтверждения отправлен на ваш номер телефона.",
-    });
+    setSmsCode("");
+    setSignInfo(null);
+    try {
+      const res = await apiRequest("POST", "/api/legal/sign", { docType: type });
+      const data = await res.json();
+      setSignInfo(data);
+      setIsSmsModalOpen(true);
+      toast({
+        title: "Код подтверждения отправлен",
+        description: data.smsSent 
+          ? `SMS отправлено на номер ${data.phone}` 
+          : "Используйте код ниже (SMS-сервис не настроен)",
+      });
+    } catch {
+      toast({ title: "Ошибка", description: "Не удалось инициировать подпись", variant: "destructive" });
+    }
   };
 
-  const handleConfirmCode = () => {
+  const handleResend = async () => {
+    if (!signingType) return;
+    setIsResending(true);
+    try {
+      const res = await apiRequest("POST", "/api/legal/sign", { docType: signingType });
+      const data = await res.json();
+      setSignInfo(data);
+      setSmsCode("");
+      toast({ title: "Код отправлен повторно" });
+    } catch {
+      toast({ title: "Ошибка", description: "Не удалось отправить код", variant: "destructive" });
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  const handleConfirmCode = async () => {
     if (smsCode.length < 4) {
-      toast({
-        variant: "destructive",
-        title: "Ошибка",
-        description: "Введите корректный код из SMS.",
-      });
+      toast({ variant: "destructive", title: "Ошибка", description: "Введите код из SMS" });
       return;
     }
-
-    if (signingType === "contract") {
-      setContractSigned(true);
+    setIsVerifying(true);
+    try {
+      const res = await apiRequest("POST", "/api/legal/verify-sign", { code: smsCode });
+      if (!res.ok) {
+        const err = await res.json();
+        toast({ title: "Ошибка", description: err.message || "Неверный код", variant: "destructive" });
+        return;
+      }
+      await qc.invalidateQueries({ queryKey: ["/api/legal/status"] });
       toast({
-        title: "Договор подписан",
-        description: "Спасибо, договор успешно подписан.",
+        title: signingType === "contract" ? "Договор подписан ✓" : "Дисклеймер принят ✓",
+        description: "Документ успешно подписан с сохранением даты и IP.",
       });
-    } else if (signingType === "disclaimer") {
-      setDisclaimerSigned(true);
-      toast({
-        title: "Дисклеймер принят",
-        description: "Вы приняли условия отказа от ответственности.",
-      });
+      setIsSmsModalOpen(false);
+      setSmsCode("");
+      setSigningType(null);
+    } catch {
+      toast({ title: "Ошибка", description: "Ошибка верификации кода", variant: "destructive" });
+    } finally {
+      setIsVerifying(false);
     }
-
-    setIsSmsModalOpen(false);
-    setSmsCode("");
-    setSigningType(null);
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-[#0E8C8C]" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-      <header className="sticky top-0 z-10 bg-white border-b px-4 h-16 flex items-center justify-between">
+      <header className="sticky top-0 z-10 bg-white border-b px-4 h-16 flex items-center justify-between shadow-sm">
         <Button variant="ghost" size="sm" onClick={() => setLocation("/dashboard/client")}>
           <ChevronLeft className="mr-1 h-5 w-5" />
           Назад в кабинет
         </Button>
         <span className="font-semibold text-slate-900">Юридические документы</span>
-        <div className="w-20"></div>
+        <div className="w-20" />
       </header>
 
       <main className="max-w-3xl w-full mx-auto p-4 md:p-8 space-y-6">
         <div className="space-y-2">
           <h1 className="text-2xl font-bold text-slate-900">Подписание документов</h1>
-          <p className="text-slate-500">Для начала работы необходимо подписать юридические документы.</p>
+          <p className="text-slate-500 text-sm">Для начала работы необходимо подписать юридические документы через SMS-подтверждение.</p>
         </div>
 
-        {/* Contract Section */}
+        {!contractSigned && !disclaimerSigned && (
+          <Card className="border-amber-200 bg-amber-50">
+            <CardContent className="p-4 flex gap-3 items-start">
+              <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+              <p className="text-sm text-amber-800">Пожалуйста, подпишите оба документа для полноценного доступа к платформе.</p>
+            </CardContent>
+          </Card>
+        )}
+
         <Card className={`transition-all ${contractSigned ? 'border-emerald-200 bg-emerald-50/50' : 'bg-white'}`}>
           <CardHeader>
             <div className="flex items-start justify-between">
@@ -97,24 +160,27 @@ export default function LegalPage() {
                 <div>
                   <CardTitle className="text-lg">Договор на оказание услуг</CardTitle>
                   <CardDescription className="mt-1">
-                    Официальный договор на консультационные услуги по нутрициологии.
+                    Официальный договор на консультационные услуги по нутрициологии
                   </CardDescription>
                 </div>
               </div>
-              {contractSigned && <span className="text-sm font-medium text-emerald-600 bg-emerald-100 px-3 py-1 rounded-full">Подписано</span>}
+              {contractSigned && (
+                <span className="text-sm font-medium text-emerald-600 bg-emerald-100 px-3 py-1 rounded-full whitespace-nowrap">
+                  ✓ Подписано
+                </span>
+              )}
             </div>
           </CardHeader>
           <CardContent>
-            <div className="p-4 bg-slate-50 rounded-lg border text-sm text-slate-600 mb-4 h-40 overflow-y-auto">
-              <p className="mb-2"><strong>ДОГОВОР ОФЕРТЫ № 2024/02-01</strong></p>
-              <p className="mb-2">г. Москва, 6 Февраля 2024 г.</p>
-              <p className="mb-2">Индивидуальный предприниматель Храмова-Воробьева Юлия Александровна, именуемый в дальнейшем "Исполнитель", с одной стороны...</p>
-              <p className="mb-2">...обязуется оказать консультационные услуги по нутрициологическому сопровождению...</p>
-              <p>...Заказчик обязуется оплатить услуги в порядке и размере, установленном настоящим Договором...</p>
-              {/* Mock content */}
+            <div className="p-4 bg-slate-50 rounded-lg border text-sm text-slate-600 mb-4 h-40 overflow-y-auto leading-relaxed">
+              <p className="mb-2 font-semibold">ДОГОВОР ОФЕРТЫ № 2024/02-01</p>
+              <p className="mb-2 text-slate-500">г. Москва, 6 Февраля 2024 г.</p>
+              <p className="mb-2">Индивидуальный предприниматель Храмова-Воробьева Юлия Александровна, именуемый в дальнейшем «Исполнитель», с одной стороны, обязуется оказать консультационные услуги по нутрициологическому сопровождению.</p>
+              <p className="mb-2">Заказчик обязуется оплатить услуги в порядке и размере, установленном настоящим Договором.</p>
+              <p>Услуги носят консультационный и информационный характер. Исполнитель не является медицинским учреждением и не осуществляет медицинскую деятельность.</p>
             </div>
             {!contractSigned && (
-              <Button onClick={() => initiateSigning("contract")} className="w-full sm:w-auto bg-[#0E8C8C] hover:bg-[#0C7A7A]">
+              <Button onClick={() => initiateSigning("contract")} className="bg-[#0E8C8C] hover:bg-[#0C7A7A]" data-testid="button-sign-contract">
                 <FileSignature className="mr-2 h-4 w-4" />
                 Подписать через SMS
               </Button>
@@ -122,7 +188,6 @@ export default function LegalPage() {
           </CardContent>
         </Card>
 
-        {/* Disclaimer Section */}
         <Card className={`transition-all ${disclaimerSigned ? 'border-emerald-200 bg-emerald-50/50' : 'bg-white'}`}>
           <CardHeader>
             <div className="flex items-start justify-between">
@@ -133,61 +198,107 @@ export default function LegalPage() {
                 <div>
                   <CardTitle className="text-lg">Информированное согласие (Дисклеймер)</CardTitle>
                   <CardDescription className="mt-1">
-                    Согласие с тем, что услуги носят рекомендательный характер и не заменяют врачебную помощь.
+                    Услуги носят рекомендательный характер и не заменяют врачебную помощь
                   </CardDescription>
                 </div>
               </div>
-              {disclaimerSigned && <span className="text-sm font-medium text-emerald-600 bg-emerald-100 px-3 py-1 rounded-full">Подписано</span>}
+              {disclaimerSigned && (
+                <span className="text-sm font-medium text-emerald-600 bg-emerald-100 px-3 py-1 rounded-full whitespace-nowrap">
+                  ✓ Принято
+                </span>
+              )}
             </div>
           </CardHeader>
           <CardContent>
-            <div className="p-4 bg-slate-50 rounded-lg border text-sm text-slate-600 mb-4">
-              <p className="mb-2 font-medium text-red-600">ВАЖНО: ОТКАЗ ОТ ОТВЕТСТВЕННОСТИ</p>
-              <p className="mb-2">Я понимаю, что предоставляемые услуги не являются медицинской помощью, диагностикой или лечением заболеваний.</p>
-              <p>Я подтверждаю, что для постановки диагноза и назначения медикаментозного лечения я должен обращаться к врачу.</p>
+            <div className="p-4 bg-slate-50 rounded-lg border text-sm text-slate-600 mb-4 leading-relaxed">
+              <p className="mb-2 font-semibold text-red-600">ВАЖНО: ОТКАЗ ОТ ОТВЕТСТВЕННОСТИ</p>
+              <p className="mb-2">Я понимаю, что предоставляемые услуги <strong>не являются</strong> медицинской помощью, диагностикой или лечением заболеваний.</p>
+              <p className="mb-2">Рекомендации по питанию и образу жизни носят исключительно информационный характер.</p>
+              <p>Я подтверждаю, что для постановки диагноза и назначения медикаментозного лечения обращаюсь к врачу.</p>
             </div>
             {!disclaimerSigned && (
-              <Button onClick={() => initiateSigning("disclaimer")} variant="outline" className="w-full sm:w-auto">
+              <Button onClick={() => initiateSigning("disclaimer")} variant="outline" data-testid="button-sign-disclaimer">
                 <CheckCircle2 className="mr-2 h-4 w-4" />
-                Принять условия
+                Принять через SMS
               </Button>
             )}
           </CardContent>
         </Card>
+
+        {contractSigned && disclaimerSigned && (
+          <Card className="border-emerald-300 bg-emerald-50">
+            <CardContent className="p-5 flex items-center gap-4">
+              <div className="h-12 w-12 bg-emerald-100 rounded-full flex items-center justify-center">
+                <CheckCircle2 className="h-7 w-7 text-emerald-600" />
+              </div>
+              <div>
+                <p className="font-semibold text-emerald-800">Все документы подписаны</p>
+                <p className="text-sm text-emerald-700">Подписи сохранены с датой и IP-адресом для юридической силы.</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </main>
 
-      {/* SMS Verification Modal */}
       <Dialog open={isSmsModalOpen} onOpenChange={setIsSmsModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Подтверждение подписи</DialogTitle>
             <DialogDescription>
-              Введите 4-значный код, отправленный на ваш номер телефона для подписания документа.
+              {signingType === "contract" ? "Подписание договора на оказание услуг" : "Принятие информированного согласия"}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex items-center space-x-2 py-4">
-            <div className="grid flex-1 gap-2">
-              <Label htmlFor="code" className="sr-only">Код из SMS</Label>
-              <Input
-                id="code"
-                placeholder="1234"
-                className="text-center text-2xl tracking-widest"
-                value={smsCode}
-                onChange={(e) => setSmsCode(e.target.value)}
-                maxLength={4}
-              />
-              <p className="text-xs text-muted-foreground text-center flex items-center justify-center gap-1">
-                <Lock className="h-3 w-3" /> Код действителен 5 минут
-              </p>
+
+          {signInfo && (
+            <div className="flex gap-3 p-3 rounded-xl bg-amber-50 border border-amber-200 my-2">
+              <SmartphoneIcon className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="text-sm text-amber-800">
+                {signInfo.smsSent 
+                  ? <>Код отправлен на номер <strong>{signInfo.phone}</strong></>
+                  : "SMS-сервис не настроен. Используйте код ниже."}
+              </div>
             </div>
+          )}
+
+          {signInfo?.demoCode && (import.meta.env.DEV || !signInfo.smsSent) && (
+            <div className="p-4 rounded-xl bg-blue-50 border border-blue-200">
+              <p className="text-xs text-blue-600 font-semibold mb-1">
+                {import.meta.env.DEV ? "Режим разработки — ваш код:" : "Ваш код:"}
+              </p>
+              <p className="text-3xl font-mono font-bold text-blue-800 tracking-widest text-center">{signInfo.demoCode}</p>
+            </div>
+          )}
+
+          <div className="grid gap-2 py-2">
+            <Label htmlFor="sign-code">Код из SMS (6 цифр)</Label>
+            <Input
+              id="sign-code"
+              placeholder="000000"
+              className="text-center text-2xl tracking-widest font-mono h-12"
+              value={smsCode}
+              onChange={(e) => setSmsCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              maxLength={6}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              data-testid="input-sign-code"
+            />
+            <p className="text-xs text-muted-foreground flex items-center gap-1">
+              <Lock className="h-3 w-3" /> Код действителен 5 минут
+            </p>
           </div>
-          <DialogFooter className="sm:justify-start">
-            <Button type="button" variant="secondary" onClick={() => setIsSmsModalOpen(false)}>
-              Отмена
+
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button variant="ghost" size="sm" onClick={handleResend} disabled={isResending} className="text-slate-500 text-xs">
+              {isResending ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <RefreshCw className="h-3 w-3 mr-1" />}
+              Отправить повторно
             </Button>
-            <Button type="button" onClick={handleConfirmCode} className="bg-[#0E8C8C] hover:bg-[#0C7A7A]">
-              Подтвердить
-            </Button>
+            <div className="flex gap-2 ml-auto">
+              <Button variant="secondary" onClick={() => setIsSmsModalOpen(false)}>Отмена</Button>
+              <Button onClick={handleConfirmCode} className="bg-[#0E8C8C] hover:bg-[#0C7A7A]" disabled={isVerifying} data-testid="button-confirm-sign">
+                {isVerifying ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                Подписать
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>

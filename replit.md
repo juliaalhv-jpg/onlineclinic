@@ -64,7 +64,7 @@ Preferred communication style: Simple, everyday language.
 
 **Core Tables:**
 - `users` — Authentication (specialists, patients, admins) with role-based access
-- `clients` — Patient profiles with demographics, status, compliance (auto-computed), diagnoses, CRM stage
+- `clients` — Patient profiles with demographics, status, compliance (auto-computed), diagnoses, CRM stage, `userId` FK to link to user account
 - `protocols` — Treatment protocols with phases, supplements, status lifecycle (draft → active → completed)
 - `protocol_templates` — Reusable protocol templates (name, category, items JSONB) saved by specialists
 - `diary_entries` — Food diary entries (breakfast, lunch, dinner, drinks, snacks, comments, symptoms array)
@@ -72,6 +72,8 @@ Preferred communication style: Simple, everyday language.
 - `lab_results` — Lab test results with file URL and biomarkerValues JSONB for trend tracking
 - `lessons` — Knowledge base educational content
 - `client_notes` — Specialist notes on clients
+- `signed_documents` — Legal document signing records (userId, docType, signedAt, ipAddress) — unique per user+docType
+- `app_settings` — Key-value store for clinic settings (SMS.ru API ID, sender name, etc.)
 
 **Schema Design Decisions:**
 - UUIDs for all primary keys (`gen_random_uuid()`)

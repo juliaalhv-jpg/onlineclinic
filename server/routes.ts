@@ -12,6 +12,20 @@ const openai = new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
 });
 
+async function sendSmsOtp(phone: string, code: string, apiId: string): Promise<boolean> {
+  try {
+    const msg = encodeURIComponent(`Ваш код подтверждения: ${code}`);
+    const cleanPhone = phone.replace(/\D/g, "");
+    const url = `https://sms.ru/sms/send?api_id=${apiId}&to=${cleanPhone}&msg=${msg}&json=1`;
+    const resp = await fetch(url);
+    const data = await resp.json() as any;
+    return data?.status === "OK";
+  } catch (e) {
+    console.error("[SMS.ru] send failed:", e);
+    return false;
+  }
+}
+
 declare module "express-session" {
   interface SessionData {
     userId: string;
@@ -72,7 +86,32 @@ export async function registerRoutes(
         name,
         email,
         role: role || "patient",
+        phone: phone || null,
       });
+
+      if (user.role === "patient") {
+        const existingClient = await storage.getClientByEmail(email);
+        if (existingClient && !existingClient.userId) {
+          await storage.linkClientToUser(existingClient.id, user.id);
+          const updateData: Record<string, any> = {};
+          if (!existingClient.fullName && name) updateData.fullName = name;
+          if (!existingClient.phone && phone) updateData.phone = phone;
+          if (Object.keys(updateData).length > 0) {
+            await storage.updateClient(existingClient.id, updateData);
+          }
+        } else if (!existingClient) {
+          await storage.createClient({
+            userId: user.id,
+            fullName: name,
+            email,
+            phone: phone || "",
+            status: "new",
+            crmStage: "new_lead",
+            diagnosis: [],
+            accessibleLessons: [],
+          });
+        }
+      }
 
       req.session.userId = user.id;
       req.session.userRole = user.role;
@@ -231,6 +270,26 @@ export async function registerRoutes(
       const isDemoMode = user?.username === "demo";
       const result = await storage.getClients(isDemoMode);
       return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/clients/me", async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      let client = await storage.getClientByUserId(userId);
+      if (!client && user.email) {
+        client = await storage.getClientByEmail(user.email);
+        if (client && !client.userId) {
+          await storage.linkClientToUser(client.id, userId);
+        }
+      }
+      if (!client) return res.status(404).json({ message: "Client card not found" });
+      return res.json(client);
     } catch (error: any) {
       return res.status(500).json({ message: error.message });
     }
@@ -712,6 +771,111 @@ export async function registerRoutes(
         lowComplianceAlerts,
         totalClients: allClients.length,
       });
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ============ LEGAL DOCUMENT SIGNING ============
+  app.get("/api/legal/status", requireAuth, async (req, res) => {
+    try {
+      const docs = await storage.getSignedDocuments(req.session.userId!);
+      const status: Record<string, boolean> = {};
+      docs.forEach(d => { status[d.docType] = true; });
+      return res.json(status);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/legal/sign", requireAuth, async (req, res) => {
+    try {
+      const { docType } = req.body;
+      if (!docType) return res.status(400).json({ message: "docType required" });
+
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+      req.session.otpCode = otpCode;
+      req.session.otpExpiry = Date.now() + 5 * 60 * 1000;
+      (req.session as any).signingDocType = docType;
+
+      let smsSent = false;
+      const smsApiId = await storage.getAppSetting("smsru_api_id");
+      const phone = user.phone;
+      if (smsApiId && phone) {
+        smsSent = await sendSmsOtp(phone, otpCode, smsApiId);
+      }
+
+      console.log(`[Legal Sign] OTP for ${user.username} (${docType}): ${otpCode}`);
+      return res.json({ 
+        smsSent, 
+        phone: phone ? phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2') : null,
+        demoCode: otpCode,
+      });
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/legal/verify-sign", requireAuth, async (req, res) => {
+    try {
+      const { code } = req.body;
+      if (!code || code !== req.session.otpCode) {
+        return res.status(401).json({ message: "Неверный код подтверждения" });
+      }
+      if (Date.now() > (req.session.otpExpiry || 0)) {
+        return res.status(401).json({ message: "Код истёк. Запросите новый." });
+      }
+
+      const docType = (req.session as any).signingDocType;
+      if (!docType) return res.status(400).json({ message: "Нет активного запроса на подпись" });
+
+      const ipAddress = req.ip;
+      const doc = await storage.signDocument(req.session.userId!, docType, ipAddress);
+
+      delete req.session.otpCode;
+      delete req.session.otpExpiry;
+      delete (req.session as any).signingDocType;
+
+      return res.json({ success: true, doc });
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ============ SMS SETTINGS ============
+  app.get("/api/settings/sms", requireAuth, async (req, res) => {
+    try {
+      const apiId = await storage.getAppSetting("smsru_api_id");
+      const senderName = await storage.getAppSetting("smsru_sender");
+      return res.json({ apiId: apiId || "", senderName: senderName || "" });
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/settings/sms", requireAuth, async (req, res) => {
+    try {
+      const { apiId, senderName } = req.body;
+      if (apiId !== undefined) await storage.setAppSetting("smsru_api_id", apiId);
+      if (senderName !== undefined) await storage.setAppSetting("smsru_sender", senderName || "");
+      return res.json({ success: true });
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/settings/sms/test", requireAuth, async (req, res) => {
+    try {
+      const { phone } = req.body;
+      const apiId = await storage.getAppSetting("smsru_api_id");
+      if (!apiId) return res.status(400).json({ message: "SMS.ru API ID не настроен" });
+      if (!phone) return res.status(400).json({ message: "Укажите телефон для тестирования" });
+      const testCode = "123456";
+      const sent = await sendSmsOtp(phone, testCode, apiId);
+      return res.json({ success: sent, message: sent ? "SMS отправлено успешно" : "Ошибка отправки" });
     } catch (error: any) {
       return res.status(500).json({ message: error.message });
     }

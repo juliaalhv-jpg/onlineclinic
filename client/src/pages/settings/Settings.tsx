@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,8 @@ import type { Client } from "@shared/schema";
 import {
   User, Mail, MessageCircle, Globe, Key, CheckCircle2, XCircle,
   Send, Bot, RefreshCw, Loader2, Eye, EyeOff, ExternalLink, Shield,
-  Phone, AtSign, Inbox, UserPlus, Tag, Upload, Reply, Search, X
+  Phone, AtSign, Inbox, UserPlus, Tag, Upload, Reply, Search, X,
+  SmartphoneIcon, FlaskConical
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
@@ -104,6 +105,47 @@ export default function Settings() {
   const [vkWebhookUrl] = useState(`${window.location.origin}/api/webhooks/vk`);
   const [vkStatus, setVkStatus] = useState<"idle" | "testing" | "ok" | "error">("idle");
   const [showVkToken, setShowVkToken] = useState(false);
+
+  const [smsApiId, setSmsApiId] = useState("");
+  const [smsSender, setSmsSender] = useState("");
+  const [smsTestPhone, setSmsTestPhone] = useState("");
+  const [smsStatus, setSmsStatus] = useState<"idle" | "testing" | "ok" | "error">("idle");
+  const [showSmsApiId, setShowSmsApiId] = useState(false);
+
+  const { data: smsSettings } = useQuery<{ apiId: string; senderName: string }>({
+    queryKey: ["/api/settings/sms"],
+  });
+
+  useEffect(() => {
+    if (smsSettings?.apiId) setSmsApiId(smsSettings.apiId);
+    if (smsSettings?.senderName) setSmsSender(smsSettings.senderName);
+  }, [smsSettings]);
+
+  const saveSmsSettingsMutation = useMutation({
+    mutationFn: () => apiRequest("PATCH", "/api/settings/sms", { apiId: smsApiId, senderName: smsSender }),
+    onSuccess: () => {
+      queryClientHook.invalidateQueries({ queryKey: ["/api/settings/sms"] });
+      toast({ title: "Настройки SMS.ru сохранены" });
+    },
+    onError: () => toast({ title: "Ошибка", description: "Не удалось сохранить", variant: "destructive" }),
+  });
+
+  const handleTestSms = async () => {
+    if (!smsTestPhone) {
+      toast({ title: "Укажите номер телефона для теста", variant: "destructive" });
+      return;
+    }
+    setSmsStatus("testing");
+    try {
+      const res = await apiRequest("POST", "/api/settings/sms/test", { phone: smsTestPhone });
+      const data = await res.json();
+      setSmsStatus(data.success ? "ok" : "error");
+      toast({ title: data.message || (data.success ? "SMS отправлено" : "Ошибка отправки") });
+    } catch {
+      setSmsStatus("error");
+      toast({ title: "Ошибка", description: "Не удалось отправить тест", variant: "destructive" });
+    }
+  };
 
   const [emailTab, setEmailTab] = useState<"inbox" | "settings">("inbox");
   const [emails, setEmails] = useState<MockEmail[]>(MOCK_EMAILS);
@@ -308,11 +350,12 @@ export default function Settings() {
         </div>
 
         <Tabs defaultValue="profile">
-          <TabsList className="grid grid-cols-4 w-full">
-            <TabsTrigger value="profile" className="gap-2"><User className="h-4 w-4" /> Профиль</TabsTrigger>
-            <TabsTrigger value="email" className="gap-2"><Mail className="h-4 w-4" /> Email</TabsTrigger>
-            <TabsTrigger value="telegram" className="gap-2"><Bot className="h-4 w-4" /> Telegram</TabsTrigger>
-            <TabsTrigger value="vk" className="gap-2"><Globe className="h-4 w-4" /> ВКонтакте</TabsTrigger>
+          <TabsList className="grid grid-cols-5 w-full">
+            <TabsTrigger value="profile" className="gap-1 text-xs"><User className="h-3.5 w-3.5" /> Профиль</TabsTrigger>
+            <TabsTrigger value="email" className="gap-1 text-xs"><Mail className="h-3.5 w-3.5" /> Email</TabsTrigger>
+            <TabsTrigger value="sms" className="gap-1 text-xs"><SmartphoneIcon className="h-3.5 w-3.5" /> SMS</TabsTrigger>
+            <TabsTrigger value="telegram" className="gap-1 text-xs"><Bot className="h-3.5 w-3.5" /> Telegram</TabsTrigger>
+            <TabsTrigger value="vk" className="gap-1 text-xs"><Globe className="h-3.5 w-3.5" /> ВКонтакте</TabsTrigger>
           </TabsList>
 
           <TabsContent value="profile" className="space-y-4 mt-4">
@@ -583,6 +626,119 @@ export default function Settings() {
                 </CardContent>
               </Card>
             )}
+          </TabsContent>
+
+          <TabsContent value="sms" className="space-y-4 mt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><SmartphoneIcon className="h-5 w-5 text-[#0E8C8C]" /> SMS.ru — рассылка и подпись документов</CardTitle>
+                <CardDescription>Настройте SMS-сервис для отправки OTP-кодов при входе в систему и подписании документов клиентами</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="p-4 bg-teal-50 border border-teal-200 rounded-xl space-y-3">
+                  <p className="text-sm font-semibold text-teal-800">Как подключить SMS.ru:</p>
+                  <ol className="text-sm text-teal-700 space-y-1.5 list-decimal list-inside">
+                    <li>Зарегистрируйтесь на <a href="https://sms.ru/" target="_blank" rel="noopener noreferrer" className="font-bold underline text-teal-900">sms.ru</a> и пополните баланс</li>
+                    <li>В личном кабинете SMS.ru найдите <strong>API ID</strong> (раздел «API»)</li>
+                    <li>Вставьте API ID в поле ниже и нажмите «Сохранить»</li>
+                    <li>Протестируйте отправку — клиенты начнут получать SMS с кодами</li>
+                  </ol>
+                  <div className="mt-2 p-3 bg-white/60 rounded-lg border border-teal-200">
+                    <p className="text-xs text-teal-700"><strong>Стоимость:</strong> ~2–4 руб. за SMS на российские номера. При 10 клиентах ≈ 80–160 руб./мес.</p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>API ID от SMS.ru *</Label>
+                  <div className="relative">
+                    <Input
+                      type={showSmsApiId ? "text" : "password"}
+                      placeholder="Ваш API ID из личного кабинета sms.ru"
+                      value={smsApiId}
+                      onChange={(e) => setSmsApiId(e.target.value)}
+                      className="pr-10"
+                      data-testid="input-sms-api-id"
+                    />
+                    <button type="button" onClick={() => setShowSmsApiId(!showSmsApiId)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                      {showSmsApiId ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Имя отправителя (Sender ID)</Label>
+                  <Input
+                    placeholder="Например: CLINIC (латиница, до 11 символов)"
+                    value={smsSender}
+                    onChange={(e) => setSmsSender(e.target.value)}
+                    maxLength={11}
+                    data-testid="input-sms-sender"
+                  />
+                  <p className="text-xs text-muted-foreground">Требует отдельной регистрации в SMS.ru. Если не заполнено — будет использоваться номер сервиса.</p>
+                </div>
+
+                <Separator />
+
+                <div className="space-y-3">
+                  <Label className="text-sm font-medium">Тестовая отправка</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="+7 (999) 000-00-00"
+                      value={smsTestPhone}
+                      onChange={(e) => setSmsTestPhone(e.target.value)}
+                      className="flex-1"
+                      data-testid="input-sms-test-phone"
+                    />
+                    <Button
+                      variant="outline"
+                      onClick={handleTestSms}
+                      disabled={smsStatus === "testing" || !smsApiId}
+                      data-testid="button-test-sms"
+                    >
+                      {smsStatus === "testing" ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <FlaskConical className="h-4 w-4 mr-2" />}
+                      Тест
+                    </Button>
+                  </div>
+                  {smsStatus === "ok" && <p className="text-sm text-emerald-600 flex items-center gap-1"><CheckCircle2 className="h-4 w-4" /> SMS отправлено успешно</p>}
+                  {smsStatus === "error" && <p className="text-sm text-red-500 flex items-center gap-1"><XCircle className="h-4 w-4" /> Ошибка. Проверьте API ID и баланс.</p>}
+                </div>
+
+                <Button
+                  onClick={() => saveSmsSettingsMutation.mutate()}
+                  disabled={saveSmsSettingsMutation.isPending || !smsApiId}
+                  className="bg-[#0E8C8C] hover:bg-[#0C7A7A]"
+                  data-testid="button-save-sms"
+                >
+                  {saveSmsSettingsMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                  Сохранить настройки SMS
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Shield className="h-4 w-4 text-[#0E8C8C]" /> Когда отправляются SMS
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {[
+                    { event: "Вход в систему (2FA)", desc: "Клиент и специалист получают OTP при каждом входе" },
+                    { event: "Подписание договора", desc: "Клиент получает SMS при нажатии «Подписать через SMS» в разделе Документы" },
+                    { event: "Принятие дисклеймера", desc: "Аналогично — при подписании информированного согласия" },
+                  ].map(({ event, desc }) => (
+                    <div key={event} className="flex items-start gap-3 p-3 rounded-lg border bg-slate-50">
+                      <CheckCircle2 className="h-4 w-4 text-[#0E8C8C] shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-sm font-medium">{event}</p>
+                        <p className="text-xs text-muted-foreground">{desc}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="telegram" className="space-y-4 mt-4">
