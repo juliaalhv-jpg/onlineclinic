@@ -140,7 +140,7 @@ export default function ReportsPage() {
                           <Link href={`/reports/${report.id}`}>
                             <div className="flex items-center gap-3">
                               <div className="h-9 w-9 rounded-full bg-slate-100 overflow-hidden">
-                                <img src={report.clientAvatar || ""} alt="" className="h-full w-full object-cover" />
+                                {report.clientAvatar && <img src={report.clientAvatar} alt="" className="h-full w-full object-cover" />}
                               </div>
                               <div>
                                 <div className="font-medium text-slate-900 group-hover:text-[#0E8C8C] transition-colors">
@@ -230,7 +230,7 @@ export default function ReportsPage() {
                           <Link href={`/reports/final/${report.id}`}>
                             <div className="flex items-center gap-3">
                               <div className="h-9 w-9 rounded-full bg-slate-100 overflow-hidden">
-                                <img src={report.clientAvatar || ""} alt="" className="h-full w-full object-cover" />
+                                {report.clientAvatar && <img src={report.clientAvatar} alt="" className="h-full w-full object-cover" />}
                               </div>
                               <div>
                                 <div className="font-medium text-slate-900 group-hover:text-purple-600 transition-colors">

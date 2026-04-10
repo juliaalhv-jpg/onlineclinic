@@ -1,4 +1,4 @@
-import { eq, and, gte, sql } from "drizzle-orm";
+import { eq, and, gte, sql, inArray } from "drizzle-orm";
 import { db } from "./db";
 import {
   users, clients, diaryEntries, protocols, protocolTemplates, appointments, labResults, lessons, clientNotes, notifications,
@@ -54,7 +54,7 @@ export interface IStorage {
   deleteAppointment(id: string): Promise<void>;
   getFollowUpReminders(): Promise<{ appointment: Appointment; client: Client | undefined }[]>;
 
-  getLabResults(): Promise<LabResult[]>;
+  getLabResults(isDemoMode?: boolean): Promise<LabResult[]>;
   getLabResultsByClient(clientId: string): Promise<LabResult[]>;
   createLabResult(result: InsertLabResult): Promise<LabResult>;
   updateLabResult(id: string, data: Partial<InsertLabResult>): Promise<LabResult | undefined>;
@@ -254,7 +254,13 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
-  async getLabResults(): Promise<LabResult[]> {
+  async getLabResults(isDemoMode?: boolean): Promise<LabResult[]> {
+    if (isDemoMode !== undefined) {
+      const accessibleClients = await this.getClients(isDemoMode);
+      const clientIds = accessibleClients.map(c => c.id);
+      if (clientIds.length === 0) return [];
+      return db.select().from(labResults).where(inArray(labResults.clientId, clientIds));
+    }
     return db.select().from(labResults);
   }
 

@@ -476,9 +476,11 @@ export async function registerRoutes(
   });
 
   // ============ LAB RESULTS ============
-  app.get("/api/labs", async (_req, res) => {
+  app.get("/api/labs", async (req, res) => {
     try {
-      const result = await storage.getLabResults();
+      const user = req.session.userId ? await storage.getUser(req.session.userId) : null;
+      const isDemoMode = user?.username === "demo";
+      const result = await storage.getLabResults(isDemoMode);
       return res.json(result);
     } catch (error: any) {
       return res.status(500).json({ message: error.message });
@@ -656,22 +658,53 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/dashboard/stats", async (_req, res) => {
+  app.get("/api/dashboard/stats", async (req, res) => {
     try {
-      const allClients = await storage.getClients();
+      const user = req.session.userId ? await storage.getUser(req.session.userId) : null;
+      const isDemoMode = user?.username === "demo";
+      const allClients = await storage.getClients(isDemoMode);
       const allAppointments = await storage.getAppointments();
-      const allLabs = await storage.getLabResults();
+      const allLabs = await storage.getLabResults(isDemoMode);
       
       const activeClients = allClients.filter(c => c.status === "active").length;
       const newConsultations = allAppointments.filter(a => a.type === "initial" && a.status === "pending").length;
       const pendingAnalyses = allLabs.filter(l => l.status === "pending").length;
-      const lowCompliance = allClients.filter(c => c.compliance < 50 && c.status === "active").length;
+      const lowCompliance = allClients.filter(c => c.compliance !== null && c.compliance < 50 && c.status === "active").length;
+
+      const newLeads = allClients.filter(c => c.crmStage === "new_lead").length;
+      const questionnairesInProgress = allClients.filter(c => c.crmStage === "questionnaire_in_progress").length;
+      const crmActiveClients = allClients.filter(c => c.crmStage === "active_client").length;
+
+      const crmNewLeadClients = allClients
+        .filter(c => c.crmStage === "new_lead")
+        .slice(0, 4)
+        .map(c => ({ id: c.id, fullName: c.fullName, email: c.email, compliance: c.compliance }));
+      const crmQuestClients = allClients
+        .filter(c => c.crmStage === "questionnaire_in_progress")
+        .slice(0, 4)
+        .map(c => ({ id: c.id, fullName: c.fullName, email: c.email, compliance: c.compliance }));
+      const crmActiveClientsList = allClients
+        .filter(c => c.crmStage === "active_client")
+        .slice(0, 4)
+        .map(c => ({ id: c.id, fullName: c.fullName, email: c.email, compliance: c.compliance }));
+
+      const lowComplianceAlerts = allClients
+        .filter(c => c.compliance !== null && c.compliance < 50 && c.status === "active")
+        .map(c => ({ id: c.id, fullName: c.fullName, compliance: c.compliance }));
 
       return res.json({
         activeClients,
         newConsultations,
         pendingAnalyses,
         lowCompliance,
+        newLeads,
+        questionnairesInProgress,
+        crmActiveClients,
+        crmNewLeadClients,
+        crmQuestClients,
+        crmActiveClientsList,
+        lowComplianceAlerts,
+        totalClients: allClients.length,
       });
     } catch (error: any) {
       return res.status(500).json({ message: error.message });
