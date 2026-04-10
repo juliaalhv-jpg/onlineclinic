@@ -143,14 +143,12 @@ export default function Settings() {
     }) => {
       return apiRequest("POST", "/api/clients", {
         fullName: data.fullName,
-        email: data.email || null,
-        phone: data.phone || null,
+        email: data.email || "",
+        phone: data.phone || "",
         status: data.crmStage === "active_client" ? "active" : "new",
         crmStage: data.crmStage,
-        age: null,
-        gender: null,
-        diagnosis: null,
-        tags: [],
+        diagnosis: [],
+        accessibleLessons: [],
       });
     },
     onSuccess: () => {

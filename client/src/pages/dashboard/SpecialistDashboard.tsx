@@ -76,11 +76,12 @@ export default function SpecialistDashboard() {
   const createClientMutation = useMutation({
     mutationFn: () => apiRequest("POST", "/api/clients", {
       fullName: newName,
-      email: newEmail || null,
-      phone: newPhone || null,
+      email: newEmail || "",
+      phone: newPhone || "",
       status: newStage === "active_client" ? "active" : "new",
       crmStage: newStage,
-      tags: [],
+      diagnosis: [],
+      accessibleLessons: [],
     }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["/api/clients"] });
