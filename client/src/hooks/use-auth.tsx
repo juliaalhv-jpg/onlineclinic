@@ -5,10 +5,17 @@ import type { User } from "@shared/schema";
 
 type AuthUser = Omit<User, "password">;
 
+export interface LoginResponse {
+  requires2FA: boolean;
+  demoCode: string;
+  user: AuthUser;
+}
+
 interface AuthContextType {
   user: AuthUser | null;
   isLoading: boolean;
-  login: (username: string, password: string) => Promise<AuthUser>;
+  login: (username: string, password: string) => Promise<LoginResponse>;
+  verifyOtp: (code: string) => Promise<AuthUser>;
   register: (data: RegisterData) => Promise<AuthUser>;
   logout: () => Promise<void>;
 }
@@ -40,16 +47,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     retry: false,
   });
 
-  const loginMutation = useMutation({
-    mutationFn: async ({ username, password }: { username: string; password: string }) => {
-      const res = await apiRequest("POST", "/api/auth/login", { username, password });
-      return res.json();
-    },
-    onSuccess: (data) => {
-      queryClient.setQueryData(["/api/auth/me"], data);
-    },
-  });
-
   const registerMutation = useMutation({
     mutationFn: async (data: RegisterData) => {
       const res = await apiRequest("POST", "/api/auth/register", data);
@@ -70,8 +67,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   });
 
-  const login = async (username: string, password: string) => {
-    return loginMutation.mutateAsync({ username, password });
+  const login = async (username: string, password: string): Promise<LoginResponse> => {
+    const res = await apiRequest("POST", "/api/auth/login", { username, password });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.message || "Login failed");
+    }
+    return res.json();
+  };
+
+  const verifyOtp = async (code: string): Promise<AuthUser> => {
+    const res = await apiRequest("POST", "/api/auth/verify-otp", { code });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.message || "Verification failed");
+    }
+    const data = await res.json();
+    queryClient.setQueryData(["/api/auth/me"], data);
+    return data;
   };
 
   const register = async (data: RegisterData) => {
@@ -83,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user: user ?? null, isLoading, login, register, logout }}>
+    <AuthContext.Provider value={{ user: user ?? null, isLoading, login, verifyOtp, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

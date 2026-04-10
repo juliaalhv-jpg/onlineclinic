@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Upload, X, Save, User as UserIcon, GraduationCap, Award, Target, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 
 const SPECIALIZATIONS = [
   "Кардиометаболический",
@@ -25,6 +26,13 @@ const SPECIALIZATIONS = [
 
 export default function SpecialistProfile() {
   const { toast } = useToast();
+  const { user } = useAuth();
+
+  const [fullName, setFullName] = useState(user?.name || "");
+  const [phone, setPhone] = useState("");
+  const [telegram, setTelegram] = useState("");
+  const [address, setAddress] = useState("");
+
   const [diploma, setDiploma] = useState<File | null>(null);
   const [certificates, setCertificates] = useState<File[]>([]);
   const [selectedSpecs, setSelectedSpecs] = useState<string[]>([]);
@@ -39,11 +47,7 @@ export default function SpecialistProfile() {
     if (e.target.files) {
       const newFiles = Array.from(e.target.files);
       if (certificates.length + newFiles.length > 10) {
-        toast({
-          title: "Лимит превышен",
-          description: "Можно загрузить не более 10 сертификатов",
-          variant: "destructive"
-        });
+        toast({ title: "Лимит превышен", description: "Можно загрузить не более 10 сертификатов", variant: "destructive" });
         return;
       }
       setCertificates([...certificates, ...newFiles]);
@@ -55,16 +59,13 @@ export default function SpecialistProfile() {
   };
 
   const toggleSpec = (spec: string) => {
-    setSelectedSpecs(prev => 
+    setSelectedSpecs(prev =>
       prev.includes(spec) ? prev.filter(s => s !== spec) : [...prev, spec]
     );
   };
 
   const handleSave = () => {
-    toast({
-      title: "Профиль обновлен",
-      description: "Ваши данные успешно сохранены"
-    });
+    toast({ title: "Профиль обновлён", description: "Ваши данные успешно сохранены" });
   };
 
   return (
@@ -82,7 +83,6 @@ export default function SpecialistProfile() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
-          {/* Личные данные */}
           <Card className="h-full">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -90,30 +90,59 @@ export default function SpecialistProfile() {
                 Основные данные
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4" autoComplete="off">
               <div className="grid gap-2">
                 <Label htmlFor="fullname">Фамилия Имя Отчество</Label>
-                <Input id="fullname" placeholder="Иванова Анна Сергеевна" />
+                <Input
+                  id="fullname"
+                  placeholder="Иванова Анна Сергеевна"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  autoComplete="off"
+                  data-testid="input-profile-fullname"
+                />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="phone">Телефон</Label>
-                <Input id="phone" type="tel" placeholder="+7 (999) 000-00-00" />
+                <Label htmlFor="profile-phone">Телефон</Label>
+                <Input
+                  id="profile-phone"
+                  type="tel"
+                  placeholder="+7 (999) 000-00-00"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  autoComplete="off"
+                  data-testid="input-profile-phone"
+                />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="telegram">Ник в Telegram</Label>
+                <Label htmlFor="profile-telegram">Ник в Telegram</Label>
                 <div className="relative">
                   <span className="absolute left-3 top-2.5 text-muted-foreground text-sm">@</span>
-                  <Input id="telegram" className="pl-7" placeholder="username" />
+                  <Input
+                    id="profile-telegram"
+                    className="pl-7"
+                    placeholder="username"
+                    value={telegram}
+                    onChange={(e) => setTelegram(e.target.value)}
+                    autoComplete="off"
+                    data-testid="input-profile-telegram"
+                  />
                 </div>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="address">Адрес практики / Город</Label>
-                <Input id="address" placeholder="г. Москва, ул. Центральная, д. 1" />
+                <Label htmlFor="profile-address">Адрес практики / Город</Label>
+                <Input
+                  id="profile-address"
+                  placeholder="г. Москва"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  autoComplete="off"
+                  data-testid="input-profile-address"
+                />
               </div>
             </CardContent>
           </Card>
 
-          {/* Специализация */}
           <Card className="h-full">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -125,15 +154,15 @@ export default function SpecialistProfile() {
             <CardContent>
               <div className="grid grid-cols-1 gap-3">
                 {SPECIALIZATIONS.map((spec) => (
-                  <div key={spec} className="flex items-center space-x-3 space-y-0">
-                    <Checkbox 
-                      id={spec} 
+                  <div key={spec} className="flex items-center space-x-3">
+                    <Checkbox
+                      id={spec}
                       checked={selectedSpecs.includes(spec)}
                       onCheckedChange={() => toggleSpec(spec)}
                     />
                     <label
                       htmlFor={spec}
-                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                      className="text-sm font-medium leading-none cursor-pointer peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                     >
                       {spec}
                     </label>
@@ -144,7 +173,6 @@ export default function SpecialistProfile() {
           </Card>
         </div>
 
-        {/* Документы */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -153,17 +181,11 @@ export default function SpecialistProfile() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-8">
-            {/* Диплом */}
             <div className="space-y-4">
               <Label className="text-base font-semibold">Диплом врача или нутрициолога</Label>
               <div className="flex items-center gap-4">
                 <div className="flex-1 border-2 border-dashed rounded-lg p-6 text-center hover:bg-muted/50 transition-colors relative min-h-[100px] flex flex-col justify-center">
-                  <input 
-                    type="file" 
-                    className="absolute inset-0 opacity-0 cursor-pointer" 
-                    onChange={handleDiplomaUpload}
-                    accept=".pdf,.jpg,.jpeg,.png"
-                  />
+                  <input type="file" className="absolute inset-0 opacity-0 cursor-pointer" onChange={handleDiplomaUpload} accept=".pdf,.jpg,.jpeg,.png" />
                   {diploma ? (
                     <div className="flex items-center justify-center gap-2 text-primary font-medium">
                       <GraduationCap className="h-5 w-5" />
@@ -184,7 +206,6 @@ export default function SpecialistProfile() {
               </div>
             </div>
 
-            {/* Сертификаты */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <Label className="text-base font-semibold">Сертификаты повышения квалификации</Label>
@@ -204,13 +225,7 @@ export default function SpecialistProfile() {
                 ))}
                 {certificates.length < 10 && (
                   <div className="border-2 border-dashed rounded-lg p-4 text-center hover:bg-muted/50 transition-colors relative h-[54px] flex items-center justify-center cursor-pointer">
-                    <input 
-                      type="file" 
-                      multiple 
-                      className="absolute inset-0 opacity-0 cursor-pointer" 
-                      onChange={handleCertUpload}
-                      accept=".pdf,.jpg,.jpeg,.png"
-                    />
+                    <input type="file" multiple className="absolute inset-0 opacity-0 cursor-pointer" onChange={handleCertUpload} accept=".pdf,.jpg,.jpeg,.png" />
                     <Plus className="h-5 w-5 text-muted-foreground" />
                   </div>
                 )}

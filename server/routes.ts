@@ -10,6 +10,10 @@ declare module "express-session" {
   interface SessionData {
     userId: string;
     userRole: string;
+    pendingUserId: string;
+    pendingUserRole: string;
+    otpCode: string;
+    otpExpiry: number;
   }
 }
 
@@ -92,11 +96,62 @@ export async function registerRoutes(
         return res.status(401).json({ message: "Неверный email или пароль" });
       }
 
-      req.session.userId = user.id;
-      req.session.userRole = user.role;
+      const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+      req.session.pendingUserId = user.id;
+      req.session.pendingUserRole = user.role;
+      req.session.otpCode = otpCode;
+      req.session.otpExpiry = Date.now() + 5 * 60 * 1000;
+
+      console.log(`[2FA] OTP for ${username}: ${otpCode}`);
 
       const { password: _, ...safeUser } = user;
+      return res.json({ requires2FA: true, demoCode: otpCode, user: safeUser });
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/auth/verify-otp", async (req, res) => {
+    try {
+      const { code } = req.body;
+      if (!req.session.pendingUserId) {
+        return res.status(400).json({ message: "Сессия верификации истекла. Войдите снова." });
+      }
+      if (!code || code !== req.session.otpCode) {
+        return res.status(401).json({ message: "Неверный код подтверждения" });
+      }
+      if (Date.now() > (req.session.otpExpiry || 0)) {
+        return res.status(401).json({ message: "Код истёк. Запросите новый." });
+      }
+
+      const userId = req.session.pendingUserId;
+      const userRole = req.session.pendingUserRole;
+      req.session.userId = userId;
+      req.session.userRole = userRole;
+      delete req.session.pendingUserId;
+      delete req.session.pendingUserRole;
+      delete req.session.otpCode;
+      delete req.session.otpExpiry;
+
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "Пользователь не найден" });
+      const { password: _, ...safeUser } = user;
       return res.json(safeUser);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/auth/resend-otp", async (req, res) => {
+    try {
+      if (!req.session.pendingUserId) {
+        return res.status(400).json({ message: "Сессия истекла. Войдите снова." });
+      }
+      const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+      req.session.otpCode = otpCode;
+      req.session.otpExpiry = Date.now() + 5 * 60 * 1000;
+      console.log(`[2FA] Resent OTP for ${req.session.pendingUserId}: ${otpCode}`);
+      return res.json({ demoCode: otpCode });
     } catch (error: any) {
       return res.status(500).json({ message: error.message });
     }

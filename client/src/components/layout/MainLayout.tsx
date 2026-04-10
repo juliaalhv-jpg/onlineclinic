@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { 
   LayoutDashboard, 
@@ -11,11 +10,10 @@ import {
   BarChart,
   LogOut,
   Bell,
-  Database,
-  Utensils
+  Database
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -24,7 +22,6 @@ const NAVIGATION_ITEMS = [
   { icon: BarChart, label: "CRM", href: "/crm" },
   { icon: Users, label: "Клиенты", href: "/patients" },
   { icon: FileText, label: "Анализы", href: "/labs" },
-  // Food Diary removed from sidebar as requested
   { icon: ClipboardList, label: "Протоколы", href: "/protocols" },
   { icon: BookOpen, label: "База знаний", href: "/knowledge" },
   { icon: Calendar, label: "Календарь", href: "/calendar" },
@@ -42,11 +39,10 @@ export function Sidebar() {
   };
 
   const userName = user?.name || "Пользователь";
-  const initials = userName.split(" ").map(n => n[0]).join("").slice(0, 2);
+  const initials = userName.split(" ").map((n: string) => n[0]).join("").slice(0, 2);
 
   return (
     <aside className="fixed left-0 top-0 z-40 h-screen w-64 border-r bg-sidebar text-sidebar-foreground flex flex-col transition-all">
-      {/* Brand */}
       <div className="flex h-16 items-center border-b px-6">
         <div className="flex items-center gap-2 font-bold text-xl text-primary">
           <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground">
@@ -56,21 +52,22 @@ export function Sidebar() {
         </div>
       </div>
 
-      {/* Navigation */}
       <nav className="flex-1 overflow-y-auto py-6 px-3 space-y-1">
         {NAVIGATION_ITEMS.map((item) => {
           const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
           return (
-            <Link key={item.href} href={item.href}>
-              <a className={cn(
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors",
-                isActive 
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm" 
+                isActive
+                  ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm"
                   : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
-              )}>
-                <item.icon className={cn("h-4 w-4", isActive ? "text-primary" : "text-muted-foreground")} />
-                {item.label}
-              </a>
+              )}
+            >
+              <item.icon className={cn("h-4 w-4", isActive ? "text-primary" : "text-muted-foreground")} />
+              {item.label}
             </Link>
           );
         })}
@@ -79,14 +76,17 @@ export function Sidebar() {
           <div className="text-xs font-semibold text-muted-foreground mb-2 px-3 uppercase tracking-wider">
             Инструменты
           </div>
-          <Link href="/settings/profile">
-            <a className={cn(
+          <Link
+            href="/settings/profile"
+            className={cn(
               "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-              location === "/settings/profile" ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm" : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
-            )}>
-              <Settings className="h-4 w-4" />
-              Профиль и настройки
-            </a>
+              location === "/settings/profile"
+                ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
+            )}
+          >
+            <Settings className="h-4 w-4" />
+            Профиль и настройки
           </Link>
         </div>
       </nav>
@@ -105,9 +105,9 @@ export function Sidebar() {
             </div>
           </div>
         </Link>
-        <Button 
-          variant="outline" 
-          size="sm" 
+        <Button
+          variant="outline"
+          size="sm"
           className="w-full justify-start text-muted-foreground h-8 text-xs hover:text-destructive hover:border-destructive/50"
           onClick={handleLogout}
           data-testid="button-logout"
