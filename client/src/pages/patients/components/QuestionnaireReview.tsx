@@ -19,8 +19,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { QUESTIONNAIRE_STRUCTURE } from "@/lib/mockQuestionnaire";
+import type { Client } from "@shared/schema";
 
-export function QuestionnaireReview() {
+interface QuestionnaireReviewProps {
+  client?: Client;
+}
+
+export function QuestionnaireReview({ client }: QuestionnaireReviewProps) {
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     "synopsis": true,
     "diet-assessment": true,
@@ -64,9 +69,12 @@ export function QuestionnaireReview() {
                     <div key={q.id} className="space-y-1">
                       <p className="text-xs font-medium text-muted-foreground uppercase">{q.text}</p>
                       <p className="text-sm font-medium border-b border-dashed pb-1">
-                        {q.id.includes("name") ? "Иванов Алексей" : 
-                         q.id.includes("age") ? "34" : 
-                         "Нет данных / Отрицательно"}
+                        {q.id.includes("name") ? (client?.fullName ?? "—") : 
+                         q.id.includes("age") ? (client?.age != null ? String(client.age) : "—") : 
+                         q.id.includes("gender") ? (client?.gender === "female" ? "Женский" : client?.gender === "male" ? "Мужской" : "—") :
+                         q.id.includes("phone") ? (client?.phone || "—") :
+                         q.id.includes("email") ? (client?.email || "—") :
+                         "—"}
                       </p>
                     </div>
                   ))}

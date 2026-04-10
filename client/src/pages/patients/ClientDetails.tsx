@@ -664,7 +664,7 @@ export default function ClientDetails() {
               </TabsContent>
 
               <TabsContent value="anketa" className="mt-6">
-                <QuestionnaireReview />
+                <QuestionnaireReview client={client} />
               </TabsContent>
 
               <TabsContent value="protocols" className="mt-6 space-y-6">
