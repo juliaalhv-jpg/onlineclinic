@@ -273,8 +273,8 @@ export default function NewBookingModal({ open, onOpenChange }: NewBookingModalP
             </div>
           </div>
 
-          <div className="w-[350px] bg-white border-l p-6 flex flex-col justify-between shadow-xl z-10">
-            <div className="space-y-6">
+          <div className="w-[350px] bg-white border-l flex flex-col shadow-xl z-10 overflow-hidden">
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
               <h3 className="font-bold text-lg">Итого</h3>
               
               <div className="space-y-2 text-sm">
@@ -385,7 +385,7 @@ export default function NewBookingModal({ open, onOpenChange }: NewBookingModalP
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 mt-6">
+            <div className="grid grid-cols-2 gap-3 px-6 py-4 border-t bg-white shrink-0">
               <Button
                 className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold"
                 onClick={() => createMutation.mutate()}
