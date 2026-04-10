@@ -8,18 +8,34 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import type { Client } from "@shared/schema";
 import {
   User, Mail, MessageCircle, Globe, Key, CheckCircle2, XCircle,
   Send, Bot, RefreshCw, Loader2, Eye, EyeOff, ExternalLink, Shield,
-  Phone, AtSign, Inbox, UserPlus, Tag, Upload, MoreHorizontal, Reply
+  Phone, AtSign, Inbox, UserPlus, Tag, Upload, Reply, Search, X
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
 
-const MOCK_EMAILS = [
+interface MockEmail {
+  id: string;
+  from: string;
+  name: string;
+  subject: string;
+  preview: string;
+  date: string;
+  isReply: boolean;
+  hasAttachment: boolean;
+  linked: boolean;
+}
+
+const MOCK_EMAILS: MockEmail[] = [
   {
     id: "e1",
     from: "anna.romanova@gmail.com",
@@ -90,7 +106,20 @@ export default function Settings() {
   const [showVkToken, setShowVkToken] = useState(false);
 
   const [emailTab, setEmailTab] = useState<"inbox" | "settings">("inbox");
-  const [emails, setEmails] = useState(MOCK_EMAILS);
+  const [emails, setEmails] = useState<MockEmail[]>(MOCK_EMAILS);
+
+  const [createCardEmail, setCreateCardEmail] = useState<MockEmail | null>(null);
+  const [newClientName, setNewClientName] = useState("");
+  const [newClientEmail, setNewClientEmail] = useState("");
+  const [newClientPhone, setNewClientPhone] = useState("");
+  const [newClientStatus, setNewClientStatus] = useState<"new_lead" | "active_client">("new_lead");
+  const [newClientNotes, setNewClientNotes] = useState("");
+
+  const [linkClientEmail, setLinkClientEmail] = useState<MockEmail | null>(null);
+  const [linkClientSearch, setLinkClientSearch] = useState("");
+  const [selectedClientId, setSelectedClientId] = useState("");
+
+  const { data: clients = [] } = useQuery<Client[]>({ queryKey: ["/api/clients"] });
 
   const saveProfileMutation = useMutation({
     mutationFn: async () => {
@@ -104,6 +133,96 @@ export default function Settings() {
       toast({ title: "Ошибка", description: "Не удалось сохранить профиль", variant: "destructive" });
     },
   });
+
+  const createClientMutation = useMutation({
+    mutationFn: async (data: {
+      fullName: string;
+      email: string | null;
+      phone: string | null;
+      crmStage: string;
+    }) => {
+      return apiRequest("POST", "/api/clients", {
+        fullName: data.fullName,
+        email: data.email || null,
+        phone: data.phone || null,
+        status: data.crmStage === "active_client" ? "active" : "new",
+        crmStage: data.crmStage,
+        age: null,
+        gender: null,
+        diagnosis: null,
+        tags: [],
+      });
+    },
+    onSuccess: () => {
+      queryClientHook.invalidateQueries({ queryKey: ["/api/clients"] });
+      if (createCardEmail) {
+        setEmails(prev => prev.map(e => e.id === createCardEmail.id ? { ...e, linked: true } : e));
+      }
+      toast({
+        title: "Карточка клиента создана",
+        description: `${newClientName} добавлен${newClientStatus === "new_lead" ? " в CRM как лид" : " как активный клиент"}.`,
+      });
+      setCreateCardEmail(null);
+      setNewClientName("");
+      setNewClientEmail("");
+      setNewClientPhone("");
+      setNewClientStatus("new_lead");
+      setNewClientNotes("");
+    },
+    onError: () => {
+      toast({ title: "Ошибка", description: "Не удалось создать карточку клиента", variant: "destructive" });
+    },
+  });
+
+  const handleOpenCreateCard = (email: MockEmail) => {
+    setCreateCardEmail(email);
+    setNewClientName(email.name);
+    setNewClientEmail(email.from);
+    setNewClientPhone("");
+    setNewClientStatus("new_lead");
+    setNewClientNotes(`Письмо: ${email.subject}`);
+  };
+
+  const handleCreateCard = () => {
+    if (!newClientName.trim()) {
+      toast({ title: "Ошибка", description: "Введите ФИО клиента", variant: "destructive" });
+      return;
+    }
+    createClientMutation.mutate({
+      fullName: newClientName,
+      email: newClientEmail || null,
+      phone: newClientPhone || null,
+      crmStage: newClientStatus,
+    });
+  };
+
+  const handleOpenLinkClient = (email: MockEmail) => {
+    setLinkClientEmail(email);
+    setLinkClientSearch("");
+    setSelectedClientId("");
+  };
+
+  const handleLinkClient = () => {
+    if (!selectedClientId) {
+      toast({ title: "Выберите клиента", variant: "destructive" });
+      return;
+    }
+    const client = clients.find(c => c.id === selectedClientId);
+    if (linkClientEmail) {
+      setEmails(prev => prev.map(e => e.id === linkClientEmail.id ? { ...e, linked: true } : e));
+    }
+    toast({
+      title: "Письмо привязано",
+      description: `Письмо добавлено в переписку клиента ${client?.fullName}.`,
+    });
+    setLinkClientEmail(null);
+    setSelectedClientId("");
+  };
+
+  const filteredClients = clients.filter(c =>
+    c.fullName.toLowerCase().includes(linkClientSearch.toLowerCase()) ||
+    (c.email || "").toLowerCase().includes(linkClientSearch.toLowerCase())
+  );
 
   const handleChangePassword = async () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
@@ -292,6 +411,7 @@ export default function Settings() {
                 size="sm"
                 className="gap-2"
                 onClick={() => setEmailTab("inbox")}
+                data-testid="tab-email-inbox"
               >
                 <Inbox className="h-4 w-4" /> Входящие ответы
                 {emails.filter(e => !e.linked).length > 0 && (
@@ -305,6 +425,7 @@ export default function Settings() {
                 size="sm"
                 className="gap-2"
                 onClick={() => setEmailTab("settings")}
+                data-testid="tab-email-settings"
               >
                 <Key className="h-4 w-4" /> Настройки почты
               </Button>
@@ -324,7 +445,7 @@ export default function Settings() {
                   </div>
                 ) : (
                   emails.map(email => (
-                    <Card key={email.id} className={`transition-all ${email.linked ? "opacity-60" : "border-primary/20 shadow-sm"}`}>
+                    <Card key={email.id} className={cn("transition-all", email.linked ? "opacity-60" : "border-primary/20 shadow-sm")}>
                       <CardContent className="p-4">
                         <div className="flex items-start gap-3">
                           <Avatar className="h-9 w-9 shrink-0 mt-0.5">
@@ -336,36 +457,40 @@ export default function Settings() {
                             <div className="flex items-center justify-between gap-2 mb-0.5">
                               <span className="font-semibold text-sm truncate">{email.name}</span>
                               <div className="flex items-center gap-2 shrink-0">
-                                {email.hasAttachment && <Badge variant="outline" className="text-[10px] gap-1"><Upload className="h-3 w-3" /> Вложение</Badge>}
-                                {email.linked && <Badge className="text-[10px] bg-emerald-100 text-emerald-700 shadow-none">Привязано</Badge>}
+                                {email.hasAttachment && (
+                                  <Badge variant="outline" className="text-[10px] gap-1 shadow-none">
+                                    <Upload className="h-3 w-3" /> Вложение
+                                  </Badge>
+                                )}
+                                {email.linked && (
+                                  <Badge className="text-[10px] bg-emerald-100 text-emerald-700 shadow-none gap-1">
+                                    <CheckCircle2 className="h-3 w-3" /> Привязано
+                                  </Badge>
+                                )}
                                 <span className="text-xs text-muted-foreground">{email.date}</span>
                               </div>
                             </div>
                             <p className="text-xs text-muted-foreground mb-1">{email.from} · {email.subject}</p>
-                            <p className="text-sm text-slate-600 line-clamp-1">{email.preview}</p>
+                            <p className="text-sm text-slate-600 line-clamp-2">{email.preview}</p>
                             {!email.linked && (
                               <div className="flex gap-2 mt-3">
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  className="h-7 text-xs gap-1"
-                                  onClick={() => {
-                                    setEmails(prev => prev.map(e => e.id === email.id ? { ...e, linked: true } : e));
-                                    toast({ title: "Карточка клиента создана", description: `Клиент ${email.name} добавлен в CRM как лид.` });
-                                  }}
+                                  className="h-8 text-xs gap-1.5 border-[#0E8C8C]/30 text-[#0E8C8C] hover:bg-[#0E8C8C]/5"
+                                  onClick={() => handleOpenCreateCard(email)}
+                                  data-testid={`button-create-card-${email.id}`}
                                 >
-                                  <UserPlus className="h-3 w-3" /> Создать карточку
+                                  <UserPlus className="h-3.5 w-3.5" /> Создать карточку
                                 </Button>
                                 <Button
                                   size="sm"
                                   variant="ghost"
-                                  className="h-7 text-xs gap-1"
-                                  onClick={() => {
-                                    setEmails(prev => prev.map(e => e.id === email.id ? { ...e, linked: true } : e));
-                                    toast({ title: "Привязано к клиенту", description: "Письмо добавлено в переписку клиента." });
-                                  }}
+                                  className="h-8 text-xs gap-1.5 text-slate-600 hover:text-slate-800"
+                                  onClick={() => handleOpenLinkClient(email)}
+                                  data-testid={`button-link-client-${email.id}`}
                                 >
-                                  <Tag className="h-3 w-3" /> Привязать к клиенту
+                                  <Tag className="h-3.5 w-3.5" /> Привязать к клиенту
                                 </Button>
                               </div>
                             )}
@@ -434,7 +559,7 @@ export default function Settings() {
                     </div>
                     <div className="space-y-2">
                       <Label>Пароль / App-пароль</Label>
-                      <Input type="password" value={smtpPassword} onChange={(e) => setSmtpPassword(e.target.value)} autoComplete="new-password" placeholder="App-пароль из настроек почты" />
+                      <Input type="password" placeholder="••••••••" value={smtpPassword} onChange={(e) => setSmtpPassword(e.target.value)} autoComplete="new-password" />
                     </div>
                   </div>
 
@@ -455,7 +580,7 @@ export default function Settings() {
                     <Textarea value={emailTemplate} onChange={(e) => setEmailTemplate(e.target.value)} rows={6} className="font-mono text-sm" />
                   </div>
                   <Button className="bg-[#0E8C8C] hover:bg-[#0C7A7A]" onClick={() => toast({ title: "Настройки сохранены" })}>
-                    Сохранить настройки почты
+                    <Send className="mr-2 h-4 w-4" /> Сохранить настройки почты
                   </Button>
                 </CardContent>
               </Card>
@@ -612,6 +737,199 @@ export default function Settings() {
           </TabsContent>
         </Tabs>
       </div>
+
+      <Dialog open={!!createCardEmail} onOpenChange={(open) => !open && setCreateCardEmail(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserPlus className="h-5 w-5 text-[#0E8C8C]" />
+              Новая карточка клиента
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            {createCardEmail && (
+              <div className="p-3 rounded-lg bg-slate-50 border text-xs text-slate-600 space-y-0.5">
+                <p>Источник: <span className="font-medium">{createCardEmail.from}</span></p>
+                <p>Тема: <span className="font-medium">{createCardEmail.subject}</span></p>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label>ФИО *</Label>
+              <Input
+                value={newClientName}
+                onChange={e => setNewClientName(e.target.value)}
+                placeholder="Введите имя клиента"
+                data-testid="input-new-client-name"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Email</Label>
+              <Input
+                type="email"
+                value={newClientEmail}
+                onChange={e => setNewClientEmail(e.target.value)}
+                placeholder="email@example.com"
+                data-testid="input-new-client-email"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Телефон</Label>
+              <Input
+                value={newClientPhone}
+                onChange={e => setNewClientPhone(e.target.value)}
+                placeholder="+7 (900) 000-00-00"
+                data-testid="input-new-client-phone"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Статус</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setNewClientStatus("new_lead")}
+                  className={cn(
+                    "p-3 rounded-lg border text-left transition-all",
+                    newClientStatus === "new_lead"
+                      ? "border-amber-400 bg-amber-50 text-amber-700"
+                      : "border-slate-200 hover:border-slate-300"
+                  )}
+                >
+                  <p className="text-xs font-semibold">Лид</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">Попадёт в CRM → Лиды</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNewClientStatus("active_client")}
+                  className={cn(
+                    "p-3 rounded-lg border text-left transition-all",
+                    newClientStatus === "active_client"
+                      ? "border-emerald-400 bg-emerald-50 text-emerald-700"
+                      : "border-slate-200 hover:border-slate-300"
+                  )}
+                >
+                  <p className="text-xs font-semibold">Активный клиент</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">Сразу в раздел Клиенты</p>
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Примечание</Label>
+              <Textarea
+                value={newClientNotes}
+                onChange={e => setNewClientNotes(e.target.value)}
+                placeholder="Дополнительная информация..."
+                rows={2}
+                className="resize-none"
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCreateCardEmail(null)}>Отмена</Button>
+            <Button
+              className="bg-[#0E8C8C] hover:bg-[#0C7A7A]"
+              onClick={handleCreateCard}
+              disabled={createClientMutation.isPending}
+              data-testid="button-confirm-create-card"
+            >
+              {createClientMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
+              Создать карточку
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!linkClientEmail} onOpenChange={(open) => !open && setLinkClientEmail(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Tag className="h-5 w-5 text-slate-600" />
+              Привязать письмо к клиенту
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            {linkClientEmail && (
+              <div className="p-3 rounded-lg bg-slate-50 border text-xs text-slate-600">
+                <p>Письмо от: <span className="font-medium">{linkClientEmail.name}</span></p>
+                <p className="text-muted-foreground truncate">{linkClientEmail.subject}</p>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label>Выберите клиента</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Поиск по имени или email..."
+                  className="pl-9"
+                  value={linkClientSearch}
+                  onChange={e => setLinkClientSearch(e.target.value)}
+                  autoFocus
+                  data-testid="input-link-client-search"
+                />
+              </div>
+            </div>
+
+            <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+              {filteredClients.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground text-sm">
+                  <User className="h-8 w-8 mx-auto mb-2 opacity-20" />
+                  {clients.length === 0
+                    ? "Нет клиентов. Сначала создайте карточку."
+                    : "Клиенты не найдены"}
+                </div>
+              ) : (
+                filteredClients.map(c => (
+                  <button
+                    key={c.id}
+                    onClick={() => setSelectedClientId(c.id)}
+                    className={cn(
+                      "w-full text-left p-3 rounded-lg border transition-all flex items-center gap-3",
+                      selectedClientId === c.id
+                        ? "border-[#0E8C8C] bg-[#0E8C8C]/5 ring-1 ring-[#0E8C8C]/30"
+                        : "border-slate-200 hover:border-slate-300 bg-white"
+                    )}
+                    data-testid={`client-option-${c.id}`}
+                  >
+                    <Avatar className="h-8 w-8 shrink-0">
+                      <AvatarFallback className="text-xs bg-primary/10 text-primary font-bold">
+                        {c.fullName.split(" ").map((n: string) => n[0]).join("").slice(0, 2)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <p className={cn("text-sm font-medium truncate", selectedClientId === c.id && "text-[#0E8C8C]")}>
+                        {c.fullName}
+                      </p>
+                      {c.email && <p className="text-xs text-muted-foreground truncate">{c.email}</p>}
+                    </div>
+                    {selectedClientId === c.id && <CheckCircle2 className="h-4 w-4 text-[#0E8C8C] shrink-0" />}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setLinkClientEmail(null)}>Отмена</Button>
+            <Button
+              className="bg-[#0E8C8C] hover:bg-[#0C7A7A]"
+              onClick={handleLinkClient}
+              disabled={!selectedClientId}
+              data-testid="button-confirm-link-client"
+            >
+              <Tag className="mr-2 h-4 w-4" />
+              Привязать письмо
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </MainLayout>
   );
 }
