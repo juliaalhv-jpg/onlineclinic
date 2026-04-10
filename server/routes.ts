@@ -174,6 +174,18 @@ export async function registerRoutes(
     }
   });
 
+  app.patch("/api/auth/profile", requireAuth, async (req, res) => {
+    try {
+      const { name, specialization, phone, contacts } = req.body;
+      const updated = await storage.updateUser(req.session.userId!, { name, specialization, phone, contacts });
+      if (!updated) return res.status(404).json({ message: "User not found" });
+      const { password: _, ...safeUser } = updated;
+      return res.json(safeUser);
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message });
+    }
+  });
+
   app.post("/api/auth/logout", (req, res) => {
     req.session.destroy((err) => {
       if (err) {
@@ -207,9 +219,11 @@ export async function registerRoutes(
   app.use("/api/upload", requireAuth);
 
   // ============ CLIENTS ============
-  app.get("/api/clients", async (_req, res) => {
+  app.get("/api/clients", async (req, res) => {
     try {
-      const result = await storage.getClients();
+      const user = await storage.getUser(req.session.userId!);
+      const isDemoMode = user?.username === "demo";
+      const result = await storage.getClients(isDemoMode);
       return res.json(result);
     } catch (error: any) {
       return res.status(500).json({ message: error.message });
@@ -228,7 +242,9 @@ export async function registerRoutes(
 
   app.post("/api/clients", async (req, res) => {
     try {
-      const client = await storage.createClient(req.body);
+      const user = await storage.getUser(req.session.userId!);
+      const isDemoMode = user?.username === "demo";
+      const client = await storage.createClient({ ...req.body, isDemo: isDemoMode });
       return res.status(201).json(client);
     } catch (error: any) {
       return res.status(500).json({ message: error.message });

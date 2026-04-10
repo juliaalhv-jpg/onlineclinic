@@ -10,17 +10,60 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import {
   User, Mail, MessageCircle, Globe, Key, CheckCircle2, XCircle,
-  Send, Bot, RefreshCw, Loader2, Eye, EyeOff, Info, ExternalLink, Shield
+  Send, Bot, RefreshCw, Loader2, Eye, EyeOff, ExternalLink, Shield,
+  Phone, AtSign, Inbox, UserPlus, Tag, Upload, MoreHorizontal, Reply
 } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+
+const MOCK_EMAILS = [
+  {
+    id: "e1",
+    from: "anna.romanova@gmail.com",
+    name: "Анна Романова",
+    subject: "Re: Результаты анализов — ответ",
+    preview: "Добрый день! Высылаю результаты, как вы просили...",
+    date: "10 апр, 14:22",
+    isReply: true,
+    hasAttachment: true,
+    linked: false,
+  },
+  {
+    id: "e2",
+    from: "igor.petrov@mail.ru",
+    name: "Игорь Петров",
+    subject: "Re: Протокол питания — вопрос",
+    preview: "Спасибо за протокол. У меня вопрос по дозировке витамина D...",
+    date: "9 апр, 09:15",
+    isReply: true,
+    hasAttachment: false,
+    linked: true,
+  },
+  {
+    id: "e3",
+    from: "elena.s@yandex.ru",
+    name: "Елена Соловьёва",
+    subject: "Re: Запись на консультацию",
+    preview: "Подтверждаю запись на 15 апреля в 11:00. Оплату произвела.",
+    date: "8 апр, 18:40",
+    isReply: true,
+    hasAttachment: false,
+    linked: false,
+  },
+];
 
 export default function Settings() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const queryClientHook = useQueryClient();
 
   const [name, setName] = useState(user?.name || "");
   const [specialization, setSpecialization] = useState(user?.specialization || "Нутрициолог");
+  const [phone, setPhone] = useState(user?.phone || "");
+  const [contacts, setContacts] = useState(user?.contacts || "");
   const [inn, setInn] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -31,6 +74,7 @@ export default function Settings() {
   const [smtpPort, setSmtpPort] = useState("465");
   const [smtpLogin, setSmtpLogin] = useState(user?.email || "");
   const [smtpPassword, setSmtpPassword] = useState("");
+  const [emailDuplicate, setEmailDuplicate] = useState(true);
   const [emailTemplate, setEmailTemplate] = useState(`Здравствуйте, {ФИО}!\n\nВы приглашены в личный кабинет клиники интегративного питания.\n\nВаша ссылка для регистрации: {LINK}\n\nС уважением,\n{СПЕЦИАЛИСТ}`);
   const [emailStatus, setEmailStatus] = useState<"idle" | "testing" | "ok" | "error">("idle");
 
@@ -45,14 +89,21 @@ export default function Settings() {
   const [vkStatus, setVkStatus] = useState<"idle" | "testing" | "ok" | "error">("idle");
   const [showVkToken, setShowVkToken] = useState(false);
 
-  const [isSaving, setIsSaving] = useState(false);
+  const [emailTab, setEmailTab] = useState<"inbox" | "settings">("inbox");
+  const [emails, setEmails] = useState(MOCK_EMAILS);
 
-  const handleSaveProfile = async () => {
-    setIsSaving(true);
-    await new Promise(r => setTimeout(r, 800));
-    setIsSaving(false);
-    toast({ title: "Профиль сохранён", description: "Данные успешно обновлены." });
-  };
+  const saveProfileMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("PATCH", "/api/auth/profile", { name, specialization, phone, contacts });
+    },
+    onSuccess: () => {
+      queryClientHook.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      toast({ title: "Профиль сохранён", description: "Данные успешно обновлены." });
+    },
+    onError: () => {
+      toast({ title: "Ошибка", description: "Не удалось сохранить профиль", variant: "destructive" });
+    },
+  });
 
   const handleChangePassword = async () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
@@ -67,9 +118,7 @@ export default function Settings() {
       toast({ title: "Ошибка", description: "Пароль должен содержать минимум 8 символов", variant: "destructive" });
       return;
     }
-    setIsSaving(true);
     await new Promise(r => setTimeout(r, 600));
-    setIsSaving(false);
     setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
     toast({ title: "Пароль изменён", description: "Новый пароль установлен успешно." });
   };
@@ -125,12 +174,20 @@ export default function Settings() {
     return <Badge className="bg-red-100 text-red-700 border-red-200 gap-1 shadow-none"><XCircle className="h-3 w-3" /> Ошибка</Badge>;
   };
 
+  const userName = user?.name || "Специалист";
+  const initials = userName.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
+
   return (
     <MainLayout>
       <div className="space-y-6 max-w-3xl">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Настройки</h1>
-          <p className="text-muted-foreground mt-1">Профиль специалиста, интеграции и безопасность</p>
+        <div className="flex items-center gap-4">
+          <Avatar className="h-14 w-14 border-2 border-primary/20 shadow-sm">
+            <AvatarFallback className="text-lg font-bold bg-primary/10 text-primary">{initials}</AvatarFallback>
+          </Avatar>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">{userName}</h1>
+            <p className="text-muted-foreground text-sm">{user?.specialization || "Специалист"} · Настройки кабинета</p>
+          </div>
         </div>
 
         <Tabs defaultValue="profile">
@@ -162,9 +219,36 @@ export default function Settings() {
                     <Input value={inn} onChange={(e) => setInn(e.target.value)} placeholder="для счетов и документов" autoComplete="off" />
                   </div>
                 </div>
-                <Button onClick={handleSaveProfile} disabled={isSaving} className="bg-[#0E8C8C] hover:bg-[#0C7A7A]">
-                  {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  Сохранить
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 text-muted-foreground" /> Телефон</Label>
+                    <Input
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+7 (900) 000-00-00"
+                      autoComplete="tel"
+                      data-testid="input-profile-phone"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-1.5"><AtSign className="h-3.5 w-3.5 text-muted-foreground" /> Контакты</Label>
+                    <Input
+                      value={contacts}
+                      onChange={(e) => setContacts(e.target.value)}
+                      placeholder="@telegram, ссылки..."
+                      autoComplete="off"
+                      data-testid="input-profile-contacts"
+                    />
+                  </div>
+                </div>
+                <Button
+                  onClick={() => saveProfileMutation.mutate()}
+                  disabled={saveProfileMutation.isPending}
+                  className="bg-[#0E8C8C] hover:bg-[#0C7A7A]"
+                  data-testid="button-save-profile"
+                >
+                  {saveProfileMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  Сохранить профиль
                 </Button>
               </CardContent>
             </Card>
@@ -194,7 +278,7 @@ export default function Settings() {
                     <Input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} autoComplete="new-password" />
                   </div>
                 </div>
-                <Button variant="outline" onClick={handleChangePassword} disabled={isSaving}>
+                <Button variant="outline" onClick={handleChangePassword}>
                   Изменить пароль
                 </Button>
               </CardContent>
@@ -202,68 +286,180 @@ export default function Settings() {
           </TabsContent>
 
           <TabsContent value="email" className="space-y-4 mt-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Mail className="h-5 w-5 text-primary" /> Почтовый агент</CardTitle>
-                <CardDescription>Через этот адрес система отправляет приглашения клиентам и получает их письма</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <Button variant="outline" className="h-12 gap-2 border-2 hover:border-[#0E8C8C] hover:bg-[#0E8C8C]/5">
-                    <svg className="h-5 w-5" viewBox="0 0 24 24"><path fill="#EA4335" d="M5.266 9.765A7.077 7.077 0 0 1 12 4.909c1.69 0 3.218.6 4.418 1.582L19.91 3C17.782 1.145 15.055 0 12 0 7.27 0 3.198 2.698 1.24 6.65l4.026 3.115z"/><path fill="#34A853" d="M16.04 18.013c-1.09.703-2.474 1.078-4.04 1.078a7.077 7.077 0 0 1-6.723-4.823l-4.04 3.067A11.965 11.965 0 0 0 12 24c2.933 0 5.735-1.043 7.834-3l-3.793-2.987z"/><path fill="#4A90E2" d="M19.834 21c2.195-2.048 3.62-5.096 3.62-9 0-.71-.109-1.473-.272-2.182H12v4.637h6.436c-.317 1.559-1.17 2.766-2.395 3.558L19.834 21z"/><path fill="#FBBC05" d="M5.277 14.268A7.12 7.12 0 0 1 4.909 12c0-.782.125-1.533.357-2.235L1.24 6.65A11.934 11.934 0 0 0 0 12c0 1.92.445 3.73 1.237 5.335l4.04-3.067z"/></svg>
-                    Подключить Google Mail
-                  </Button>
-                  <Button variant="outline" className="h-12 gap-2 border-2 hover:border-[#FFCC00] hover:bg-[#FFCC00]/5">
-                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="#FFCC00"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm6 13H6v-2h12v2z"/></svg>
-                    Подключить Яндекс Почту
-                  </Button>
+            <div className="flex gap-2 border-b pb-2">
+              <Button
+                variant={emailTab === "inbox" ? "default" : "ghost"}
+                size="sm"
+                className="gap-2"
+                onClick={() => setEmailTab("inbox")}
+              >
+                <Inbox className="h-4 w-4" /> Входящие ответы
+                {emails.filter(e => !e.linked).length > 0 && (
+                  <Badge className="ml-1 bg-red-500 text-white text-[10px] h-4 px-1.5 shadow-none">
+                    {emails.filter(e => !e.linked).length}
+                  </Badge>
+                )}
+              </Button>
+              <Button
+                variant={emailTab === "settings" ? "default" : "ghost"}
+                size="sm"
+                className="gap-2"
+                onClick={() => setEmailTab("settings")}
+              >
+                <Key className="h-4 w-4" /> Настройки почты
+              </Button>
+            </div>
+
+            {emailTab === "inbox" && (
+              <div className="space-y-3">
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-blue-50 border border-blue-200 text-sm text-blue-700">
+                  <Reply className="h-4 w-4 mt-0.5 shrink-0" />
+                  <p>Здесь отображаются только <strong>ответы на ваши письма</strong> — без спама и рекламы. Каждое письмо можно привязать к клиенту или создать новую карточку.</p>
                 </div>
 
-                <Separator />
-                <p className="text-sm font-medium text-slate-600">Или настройте SMTP вручную:</p>
-
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="col-span-2 space-y-2">
-                    <Label>SMTP-сервер</Label>
-                    <Input placeholder="smtp.yandex.ru" value={smtpHost} onChange={(e) => setSmtpHost(e.target.value)} autoComplete="off" />
+                {emails.length === 0 ? (
+                  <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-xl">
+                    <Inbox className="h-10 w-10 mx-auto mb-3 opacity-20" />
+                    <p className="text-sm">Нет новых ответов</p>
                   </div>
+                ) : (
+                  emails.map(email => (
+                    <Card key={email.id} className={`transition-all ${email.linked ? "opacity-60" : "border-primary/20 shadow-sm"}`}>
+                      <CardContent className="p-4">
+                        <div className="flex items-start gap-3">
+                          <Avatar className="h-9 w-9 shrink-0 mt-0.5">
+                            <AvatarFallback className="text-xs bg-primary/10 text-primary font-bold">
+                              {email.name.split(" ").map(n => n[0]).join("").slice(0, 2)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-2 mb-0.5">
+                              <span className="font-semibold text-sm truncate">{email.name}</span>
+                              <div className="flex items-center gap-2 shrink-0">
+                                {email.hasAttachment && <Badge variant="outline" className="text-[10px] gap-1"><Upload className="h-3 w-3" /> Вложение</Badge>}
+                                {email.linked && <Badge className="text-[10px] bg-emerald-100 text-emerald-700 shadow-none">Привязано</Badge>}
+                                <span className="text-xs text-muted-foreground">{email.date}</span>
+                              </div>
+                            </div>
+                            <p className="text-xs text-muted-foreground mb-1">{email.from} · {email.subject}</p>
+                            <p className="text-sm text-slate-600 line-clamp-1">{email.preview}</p>
+                            {!email.linked && (
+                              <div className="flex gap-2 mt-3">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 text-xs gap-1"
+                                  onClick={() => {
+                                    setEmails(prev => prev.map(e => e.id === email.id ? { ...e, linked: true } : e));
+                                    toast({ title: "Карточка клиента создана", description: `Клиент ${email.name} добавлен в CRM как лид.` });
+                                  }}
+                                >
+                                  <UserPlus className="h-3 w-3" /> Создать карточку
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-7 text-xs gap-1"
+                                  onClick={() => {
+                                    setEmails(prev => prev.map(e => e.id === email.id ? { ...e, linked: true } : e));
+                                    toast({ title: "Привязано к клиенту", description: "Письмо добавлено в переписку клиента." });
+                                  }}
+                                >
+                                  <Tag className="h-3 w-3" /> Привязать к клиенту
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
+              </div>
+            )}
+
+            {emailTab === "settings" && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2"><Mail className="h-5 w-5 text-primary" /> Почтовый агент</CardTitle>
+                  <CardDescription>Через этот адрес система отправляет приглашения клиентам и получает ответы</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <Button variant="outline" className="h-12 gap-2 border-2 hover:border-[#0E8C8C] hover:bg-[#0E8C8C]/5">
+                      <svg className="h-5 w-5" viewBox="0 0 24 24"><path fill="#EA4335" d="M5.266 9.765A7.077 7.077 0 0 1 12 4.909c1.69 0 3.218.6 4.418 1.582L19.91 3C17.782 1.145 15.055 0 12 0 7.27 0 3.198 2.698 1.24 6.65l4.026 3.115z"/><path fill="#34A853" d="M16.04 18.013c-1.09.703-2.474 1.078-4.04 1.078a7.077 7.077 0 0 1-6.723-4.823l-4.04 3.067A11.965 11.965 0 0 0 12 24c2.933 0 5.735-1.043 7.834-3l-3.793-2.987z"/><path fill="#4A90E2" d="M19.834 21c2.195-2.048 3.62-5.096 3.62-9 0-.71-.109-1.473-.272-2.182H12v4.637h6.436c-.317 1.559-1.17 2.766-2.395 3.558L19.834 21z"/><path fill="#FBBC05" d="M5.277 14.268A7.12 7.12 0 0 1 4.909 12c0-.782.125-1.533.357-2.235L1.24 6.65A11.934 11.934 0 0 0 0 12c0 1.92.445 3.73 1.237 5.335l4.04-3.067z"/></svg>
+                      Подключить Google Mail
+                    </Button>
+                    <Button variant="outline" className="h-12 gap-2 border-2 hover:border-[#FFCC00] hover:bg-[#FFCC00]/5">
+                      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="#FFCC00"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm6 13H6v-2h12v2z"/></svg>
+                      Подключить Яндекс Почту
+                    </Button>
+                  </div>
+
+                  <Separator />
+
+                  <div className="flex items-center gap-3 p-3 rounded-lg border bg-muted/30">
+                    <Reply className="h-5 w-5 text-primary shrink-0" />
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">Дублирование входящих ответов</p>
+                      <p className="text-xs text-muted-foreground">Только ответы на отправленные письма попадают в раздел «Входящие»</p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={emailDuplicate}
+                        onChange={e => setEmailDuplicate(e.target.checked)}
+                        className="sr-only peer"
+                      />
+                      <div className="w-10 h-6 bg-gray-200 peer-checked:bg-[#0E8C8C] rounded-full peer transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4"></div>
+                    </label>
+                  </div>
+
+                  <p className="text-sm font-medium text-slate-600">Или настройте SMTP вручную:</p>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="col-span-2 space-y-2">
+                      <Label>SMTP-сервер</Label>
+                      <Input placeholder="smtp.yandex.ru" value={smtpHost} onChange={(e) => setSmtpHost(e.target.value)} autoComplete="off" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Порт</Label>
+                      <Input placeholder="465" value={smtpPort} onChange={(e) => setSmtpPort(e.target.value)} />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label>Логин</Label>
+                      <Input type="email" value={smtpLogin} onChange={(e) => setSmtpLogin(e.target.value)} autoComplete="off" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Пароль / App-пароль</Label>
+                      <Input type="password" value={smtpPassword} onChange={(e) => setSmtpPassword(e.target.value)} autoComplete="new-password" placeholder="App-пароль из настроек почты" />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <Button onClick={testEmail} variant="outline" disabled={emailStatus === "testing"}>
+                      {emailStatus === "testing" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                      Проверить соединение
+                    </Button>
+                    <StatusBadge status={emailStatus} />
+                  </div>
+
+                  <Separator />
                   <div className="space-y-2">
-                    <Label>Порт</Label>
-                    <Input placeholder="465" value={smtpPort} onChange={(e) => setSmtpPort(e.target.value)} />
+                    <Label className="flex items-center gap-2">
+                      Шаблон приветственного письма
+                      <Badge variant="outline" className="text-[10px]">поддерживает {"{ФИО}"} {"{LINK}"} {"{СПЕЦИАЛИСТ}"}</Badge>
+                    </Label>
+                    <Textarea value={emailTemplate} onChange={(e) => setEmailTemplate(e.target.value)} rows={6} className="font-mono text-sm" />
                   </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Label>Логин</Label>
-                    <Input type="email" value={smtpLogin} onChange={(e) => setSmtpLogin(e.target.value)} autoComplete="off" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Пароль / App-пароль</Label>
-                    <Input type="password" value={smtpPassword} onChange={(e) => setSmtpPassword(e.target.value)} autoComplete="new-password" placeholder="App-пароль из настроек почты" />
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <Button onClick={testEmail} variant="outline" disabled={emailStatus === "testing"}>
-                    {emailStatus === "testing" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-                    Проверить соединение
+                  <Button className="bg-[#0E8C8C] hover:bg-[#0C7A7A]" onClick={() => toast({ title: "Настройки сохранены" })}>
+                    Сохранить настройки почты
                   </Button>
-                  <StatusBadge status={emailStatus} />
-                </div>
-
-                <Separator />
-                <div className="space-y-2">
-                  <Label className="flex items-center gap-2">
-                    Шаблон приветственного письма
-                    <Badge variant="outline" className="text-[10px]">поддерживает {"{ФИО}"} {"{LINK}"} {"{СПЕЦИАЛИСТ}"}</Badge>
-                  </Label>
-                  <Textarea value={emailTemplate} onChange={(e) => setEmailTemplate(e.target.value)} rows={6} className="font-mono text-sm" />
-                </div>
-                <Button className="bg-[#0E8C8C] hover:bg-[#0C7A7A]" onClick={() => toast({ title: "Настройки сохранены" })}>
-                  Сохранить настройки почты
-                </Button>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            )}
           </TabsContent>
 
           <TabsContent value="telegram" className="space-y-4 mt-4">

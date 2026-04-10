@@ -12,6 +12,8 @@ export const users = pgTable("users", {
   role: text("role").notNull().default("specialist"),
   avatar: text("avatar"),
   specialization: text("specialization"),
+  phone: text("phone"),
+  contacts: text("contacts"),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
@@ -32,6 +34,7 @@ export const clients = pgTable("clients", {
   diagnosis: text("diagnosis").array().notNull().default(sql`'{}'::text[]`),
   avatar: text("avatar"),
   accessibleLessons: text("accessible_lessons").array().notNull().default(sql`'{}'::text[]`),
+  isDemo: boolean("is_demo").notNull().default(false),
 });
 
 export const insertClientSchema = createInsertSchema(clients).omit({ id: true });

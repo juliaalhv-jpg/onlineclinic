@@ -18,7 +18,13 @@ import {
   Eye,
   EyeOff,
   Utensils,
-  Loader2
+  Loader2,
+  Pencil,
+  X,
+  Save,
+  Send,
+  Bot,
+  Globe
 } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
@@ -28,6 +34,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
@@ -39,6 +48,41 @@ import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 import { QuestionnaireReview } from "./components/QuestionnaireReview";
 import { AddAnalysisDialog } from "./components/AddAnalysisDialog";
+
+const MOCK_MESSAGES = [
+  {
+    id: "m1",
+    type: "email",
+    from: "specialist",
+    text: "Здравствуйте! Высылаю вам протокол питания на первый месяц. Пожалуйста, ознакомьтесь и напишите если будут вопросы.",
+    date: "1 апр 2024, 10:00",
+    channel: "email",
+  },
+  {
+    id: "m2",
+    type: "client",
+    from: "client",
+    text: "Добрый день! Спасибо, ознакомилась. У меня вопрос по дозировке витамина D — можно принимать вечером?",
+    date: "2 апр 2024, 18:30",
+    channel: "email",
+  },
+  {
+    id: "m3",
+    type: "email",
+    from: "specialist",
+    text: "Да, витамин D лучше принимать во время жирной еды — можно в обед или ужин. Главное — с едой.",
+    date: "3 апр 2024, 09:15",
+    channel: "email",
+  },
+  {
+    id: "m4",
+    type: "client",
+    from: "client",
+    text: "Понятно, спасибо! Ещё вопрос — какие анализы нужно сдать через месяц?",
+    date: "5 апр 2024, 14:00",
+    channel: "telegram",
+  },
+];
 
 export default function ClientDetails() {
   const { id } = useParams();
@@ -84,6 +128,29 @@ export default function ClientDetails() {
   const [newNoteText, setNewNoteText] = useState("");
   const [newNoteType, setNewNoteType] = useState('public');
 
+  const [isEditing, setIsEditing] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editAge, setEditAge] = useState("");
+  const [editGender, setEditGender] = useState("");
+  const [editDiagnosis, setEditDiagnosis] = useState("");
+
+  const [newMessage, setNewMessage] = useState("");
+  const [messages, setMessages] = useState(MOCK_MESSAGES);
+  const [msgChannel, setMsgChannel] = useState<"email" | "telegram">("email");
+
+  const startEdit = () => {
+    if (!client) return;
+    setEditName(client.fullName);
+    setEditEmail(client.email);
+    setEditPhone(client.phone || "");
+    setEditAge(String(client.age));
+    setEditGender(client.gender);
+    setEditDiagnosis((client.diagnosis || []).join(", "));
+    setIsEditing(true);
+  };
+
   const addNoteMutation = useMutation({
     mutationFn: async (data: { clientId: string; type: string; text: string; date: string; author: string }) => {
       await apiRequest("POST", "/api/notes", data);
@@ -108,10 +175,33 @@ export default function ClientDetails() {
 
   const updateClientMutation = useMutation({
     mutationFn: async (data: Partial<Client>) => {
-      await apiRequest("PATCH", `/api/clients/${id}`, data);
+      return await apiRequest("PATCH", `/api/clients/${id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/clients/${id}`] });
+    },
+  });
+
+  const saveEditMutation = useMutation({
+    mutationFn: async () => {
+      const data: Partial<Client> = {
+        fullName: editName,
+        email: editEmail,
+        phone: editPhone,
+        age: parseInt(editAge) || 0,
+        gender: editGender,
+        diagnosis: editDiagnosis.split(",").map(d => d.trim()).filter(Boolean),
+      };
+      return await apiRequest("PATCH", `/api/clients/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/clients/${id}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      setIsEditing(false);
+      toast({ title: "Данные клиента обновлены" });
+    },
+    onError: () => {
+      toast({ title: "Ошибка", description: "Не удалось сохранить изменения", variant: "destructive" });
     },
   });
 
@@ -122,7 +212,7 @@ export default function ClientDetails() {
       type: newNoteType,
       text: newNoteText,
       date: new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }),
-      author: "Александр Иванов",
+      author: "Специалист",
     });
   };
 
@@ -131,23 +221,20 @@ export default function ClientDetails() {
       setIsAnalysisDialogOpen(true);
       return;
     }
-
     if (label === "Анкета") {
       setActiveTab("anketa");
       return;
     }
-
     if (label === "Урок") {
       setActiveTab("knowledge");
       return;
     }
-
     if (route) {
       setLocation(route);
     } else {
       toast({
         title: "Действие: " + label,
-        description: "Функционал в разработке для данного прототипа.",
+        description: "Функционал в разработке.",
       });
     }
   };
@@ -160,6 +247,20 @@ export default function ClientDetails() {
       : [...current, lessonId];
     updateClientMutation.mutate({ accessibleLessons: updated });
     toast({ title: "Доступ обновлен" });
+  };
+
+  const handleSendMessage = () => {
+    if (!newMessage.trim()) return;
+    setMessages(prev => [...prev, {
+      id: `m${Date.now()}`,
+      type: "email",
+      from: "specialist",
+      text: newMessage,
+      date: new Date().toLocaleString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+      channel: msgChannel,
+    }]);
+    setNewMessage("");
+    toast({ title: `Сообщение отправлено через ${msgChannel === "email" ? "Email" : "Telegram"}` });
   };
 
   if (isClientLoading || !client) {
@@ -183,11 +284,9 @@ export default function ClientDetails() {
         />
 
         <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
-          <Link href="/patients">
-            <a className="hover:text-primary flex items-center gap-1">
-              <ArrowLeft className="h-4 w-4" />
-              Все клиенты
-            </a>
+          <Link href="/patients" className="hover:text-primary flex items-center gap-1">
+            <ArrowLeft className="h-4 w-4" />
+            Все клиенты
           </Link>
           <span>/</span>
           <span className="text-foreground font-medium">{client.fullName}</span>
@@ -196,58 +295,147 @@ export default function ClientDetails() {
         <div className="flex flex-col lg:flex-row gap-6 items-start">
           <Card className="w-full lg:w-80 shrink-0">
             <CardContent className="pt-6">
-              <div className="flex flex-col items-center text-center">
-                <Avatar className="h-24 w-24 mb-4 border-4 border-muted/20">
-                  <AvatarImage src={client.avatar ?? undefined} />
-                  <AvatarFallback className="text-2xl">{client.fullName[0]}</AvatarFallback>
-                </Avatar>
-                <h2 className="text-xl font-bold">{client.fullName}</h2>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge variant="outline">{client.age} лет</Badge>
-                  <Badge variant="secondary" className="capitalize">{client.gender === 'male' ? 'Мужской' : 'Женский'}</Badge>
-                </div>
-                
-                <div className="mt-6 w-full space-y-3 text-left">
-                  <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                    <Mail className="h-4 w-4" />
-                    <span className="truncate">{client.email}</span>
+              {isEditing ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-sm font-semibold text-slate-700">Редактирование данных</p>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setIsEditing(false)}>
+                      <X className="h-4 w-4" />
+                    </Button>
                   </div>
-                  <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                    <Phone className="h-4 w-4" />
-                    <span>+7 (999) 000-00-00</span>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">ФИО</Label>
+                    <Input value={editName} onChange={e => setEditName(e.target.value)} className="h-8 text-sm" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Email</Label>
+                    <Input value={editEmail} onChange={e => setEditEmail(e.target.value)} className="h-8 text-sm" type="email" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Телефон</Label>
+                    <Input value={editPhone} onChange={e => setEditPhone(e.target.value)} className="h-8 text-sm" placeholder="+7 (999) 000-00-00" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Возраст</Label>
+                      <Input value={editAge} onChange={e => setEditAge(e.target.value)} className="h-8 text-sm" type="number" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Пол</Label>
+                      <Select value={editGender} onValueChange={setEditGender}>
+                        <SelectTrigger className="h-8 text-sm">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="male">Мужской</SelectItem>
+                          <SelectItem value="female">Женский</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Диагнозы (через запятую)</Label>
+                    <Textarea value={editDiagnosis} onChange={e => setEditDiagnosis(e.target.value)} className="text-sm min-h-[60px] resize-none" placeholder="Диагноз 1, Диагноз 2..." />
+                  </div>
+                  <div className="flex gap-2 pt-1">
+                    <Button
+                      size="sm"
+                      className="flex-1 bg-[#0E8C8C] hover:bg-[#0C7A7A] gap-1"
+                      onClick={() => saveEditMutation.mutate()}
+                      disabled={saveEditMutation.isPending}
+                      data-testid="button-save-client"
+                    >
+                      {saveEditMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                      Сохранить
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setIsEditing(false)}>
+                      Отмена
+                    </Button>
                   </div>
                 </div>
+              ) : (
+                <div className="flex flex-col items-center text-center">
+                  <div className="relative mb-4">
+                    <Avatar className="h-24 w-24 border-4 border-muted/20">
+                      <AvatarImage src={client.avatar ?? undefined} />
+                      <AvatarFallback className="text-2xl">{client.fullName[0]}</AvatarFallback>
+                    </Avatar>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="absolute -bottom-1 -right-1 h-7 w-7 rounded-full shadow-sm bg-white hover:bg-primary/10 border"
+                      onClick={startEdit}
+                      data-testid="button-edit-client"
+                      title="Редактировать данные"
+                    >
+                      <Pencil className="h-3.5 w-3.5 text-primary" />
+                    </Button>
+                  </div>
+                  <h2 className="text-xl font-bold">{client.fullName}</h2>
+                  <div className="flex items-center gap-2 mt-1">
+                    <Badge variant="outline">{client.age} лет</Badge>
+                    <Badge variant="secondary" className="capitalize">{client.gender === 'male' ? 'Мужской' : 'Женский'}</Badge>
+                  </div>
+                  
+                  <div className="mt-6 w-full space-y-3 text-left">
+                    <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                      <Mail className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{client.email}</span>
+                    </div>
+                    <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                      <Phone className="h-4 w-4 shrink-0" />
+                      <span>{client.phone || "Не указан"}</span>
+                    </div>
+                    {(client.diagnosis || []).length > 0 && (
+                      <div className="pt-2 border-t space-y-1">
+                        <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Диагнозы</p>
+                        <div className="flex flex-wrap gap-1">
+                          {client.diagnosis.map(d => (
+                            <Badge key={d} variant="outline" className="text-xs font-normal">{d}</Badge>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
 
-                <div className="mt-8 w-full space-y-2">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase text-left mb-3">Быстрые действия</p>
-                  <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Добавить анализ")}>
-                    <FileSearch className="mr-2 h-4 w-4 text-blue-500" /> Добавить анализ
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Протокол", "/protocols")}>
-                    <ClipboardList className="mr-2 h-4 w-4 text-emerald-500" /> Протокол
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Консультация")}>
-                    <CalendarIcon className="mr-2 h-4 w-4 text-orange-500" /> Консультация
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Анкета")}>
-                    <CheckCircle2 className="mr-2 h-4 w-4 text-purple-500" /> Анкета
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Дневник питания", `/diary-review?search=${encodeURIComponent(client.fullName)}`)}>
-                    <Utensils className="mr-2 h-4 w-4 text-pink-500" /> Дневник питания
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Урок")}>
-                    <BookOpen className="mr-2 h-4 w-4 text-cyan-500" /> Урок
-                  </Button>
-                </div>
-
-                <div className="mt-6 w-full pt-6 border-t">
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm font-medium">Комплаенс</span>
-                    <span className={`text-sm font-bold ${client.compliance > 80 ? "text-emerald-600" : "text-amber-600"}`}>{client.compliance}%</span>
+                  <div className="mt-8 w-full space-y-2">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase text-left mb-3">Быстрые действия</p>
+                    <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Добавить анализ")} data-testid="button-add-analysis">
+                      <FileSearch className="mr-2 h-4 w-4 text-blue-500" /> Добавить анализ
+                    </Button>
+                    <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Протокол", "/protocols")}>
+                      <ClipboardList className="mr-2 h-4 w-4 text-emerald-500" /> Протокол
+                    </Button>
+                    <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Консультация")}>
+                      <CalendarIcon className="mr-2 h-4 w-4 text-orange-500" /> Консультация
+                    </Button>
+                    <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Анкета")}>
+                      <CheckCircle2 className="mr-2 h-4 w-4 text-purple-500" /> Анкета
+                    </Button>
+                    <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Дневник питания", `/diary-review?search=${encodeURIComponent(client.fullName)}`)}>
+                      <Utensils className="mr-2 h-4 w-4 text-pink-500" /> Дневник питания
+                    </Button>
+                    <Button variant="outline" className="w-full justify-start h-10 hover:bg-primary/5" onClick={() => handleAction("Урок")}>
+                      <BookOpen className="mr-2 h-4 w-4 text-cyan-500" /> Урок
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start h-10 hover:bg-primary/5"
+                      onClick={() => setActiveTab("messages")}
+                    >
+                      <MessageSquare className="mr-2 h-4 w-4 text-indigo-500" /> Переписка
+                    </Button>
                   </div>
-                  <Progress value={client.compliance} className="h-2" />
+
+                  <div className="mt-6 w-full pt-6 border-t">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-sm font-medium">Комплаенс</span>
+                      <span className={`text-sm font-bold ${client.compliance > 80 ? "text-emerald-600" : "text-amber-600"}`}>{client.compliance}%</span>
+                    </div>
+                    <Progress value={client.compliance} className="h-2" />
+                  </div>
                 </div>
-              </div>
+              )}
             </CardContent>
           </Card>
 
@@ -264,16 +452,104 @@ export default function ClientDetails() {
               }
             }} className="w-full">
               <TabsList className="w-full justify-start h-12 bg-background border-b rounded-none p-0 gap-6 overflow-x-auto scrollbar-hide">
-                {["overview", "profile", "notes", "anketa", "labs", "protocols", "knowledge", "timeline", "chat"].map((tab) => (
+                {["overview", "notes", "anketa", "labs", "protocols", "knowledge", "messages"].map((tab) => (
                   <TabsTrigger 
                     key={tab}
                     value={tab} 
                     className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary px-0 py-3 uppercase text-[10px] font-bold tracking-wider"
                   >
-                    {tab === 'overview' ? 'Синопсис' : tab === 'profile' ? 'Профиль' : tab === 'notes' ? 'Примечания' : tab === 'anketa' ? 'Анкета' : tab === 'labs' ? 'Анализы' : tab === 'protocols' ? 'Протоколы' : tab === 'knowledge' ? 'База знаний' : tab === 'timeline' ? 'Таймлайн' : 'Чат'}
+                    {tab === 'overview' ? 'Синопсис' 
+                      : tab === 'notes' ? 'Примечания' 
+                      : tab === 'anketa' ? 'Анкета' 
+                      : tab === 'labs' ? 'Анализы' 
+                      : tab === 'protocols' ? 'Протоколы' 
+                      : tab === 'knowledge' ? 'База знаний' 
+                      : 'Переписка'}
                   </TabsTrigger>
                 ))}
               </TabsList>
+
+              <TabsContent value="messages" className="mt-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold text-lg">Переписка с клиентом</h3>
+                    <p className="text-xs text-muted-foreground">Email и Telegram сообщения в одном месте</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 max-h-[460px] overflow-y-auto pr-1">
+                  {messages.map(msg => (
+                    <div key={msg.id} className={`flex gap-3 ${msg.from === "specialist" ? "flex-row-reverse" : ""}`}>
+                      <Avatar className="h-8 w-8 shrink-0 mt-0.5">
+                        <AvatarFallback className={`text-xs font-bold ${msg.from === "specialist" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                          {msg.from === "specialist" ? "Я" : client.fullName[0]}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className={`max-w-[72%] ${msg.from === "specialist" ? "items-end" : "items-start"} flex flex-col`}>
+                        <div className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
+                          msg.from === "specialist" 
+                            ? "bg-primary text-primary-foreground rounded-tr-sm" 
+                            : "bg-muted rounded-tl-sm"
+                        }`}>
+                          {msg.text}
+                        </div>
+                        <div className={`flex items-center gap-1.5 mt-1 ${msg.from === "specialist" ? "flex-row-reverse" : ""}`}>
+                          <span className="text-[10px] text-muted-foreground">{msg.date}</span>
+                          {msg.channel === "email" ? (
+                            <Badge variant="outline" className="text-[9px] py-0 px-1 h-4 gap-0.5">
+                              <Mail className="h-2.5 w-2.5" /> Email
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-[9px] py-0 px-1 h-4 gap-0.5 border-blue-200 text-blue-600">
+                              <Bot className="h-2.5 w-2.5" /> TG
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="border rounded-xl p-3 space-y-2 bg-muted/20">
+                  <div className="flex gap-2 items-center">
+                    <span className="text-xs text-muted-foreground font-medium">Отправить через:</span>
+                    <button
+                      onClick={() => setMsgChannel("email")}
+                      className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs border transition-colors ${msgChannel === "email" ? "bg-primary text-primary-foreground border-primary" : "border-muted-foreground/20 text-muted-foreground hover:bg-muted"}`}
+                    >
+                      <Mail className="h-3 w-3" /> Email
+                    </button>
+                    <button
+                      onClick={() => setMsgChannel("telegram")}
+                      className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs border transition-colors ${msgChannel === "telegram" ? "bg-blue-500 text-white border-blue-500" : "border-muted-foreground/20 text-muted-foreground hover:bg-muted"}`}
+                    >
+                      <Bot className="h-3 w-3" /> Telegram
+                    </button>
+                  </div>
+                  <div className="flex gap-2">
+                    <Textarea
+                      value={newMessage}
+                      onChange={e => setNewMessage(e.target.value)}
+                      placeholder="Написать сообщение..."
+                      className="min-h-[72px] resize-none text-sm"
+                      onKeyDown={e => {
+                        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleSendMessage();
+                      }}
+                      data-testid="input-new-message"
+                    />
+                    <Button
+                      className="self-end bg-[#0E8C8C] hover:bg-[#0C7A7A]"
+                      size="icon"
+                      onClick={handleSendMessage}
+                      disabled={!newMessage.trim()}
+                      data-testid="button-send-message"
+                    >
+                      <Send className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">Ctrl+Enter для быстрой отправки</p>
+                </div>
+              </TabsContent>
 
               <TabsContent value="knowledge" className="mt-6 space-y-6">
                 <Card>

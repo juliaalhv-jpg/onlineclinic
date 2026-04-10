@@ -12,6 +12,7 @@ export async function seedDatabase() {
   console.log("Seeding database...");
 
   const hashedPassword = await bcrypt.hash("password", 10);
+  const hashedDemoPassword = await bcrypt.hash("demo", 10);
 
   await db.insert(users).values([
     {
@@ -31,6 +32,15 @@ export async function seedDatabase() {
       email: "alex.ivanov@example.com",
       role: "patient",
     },
+    {
+      id: "demo-user-1",
+      username: "demo",
+      password: hashedDemoPassword,
+      name: "Демо Специалист",
+      email: "demo@clinic.ru",
+      role: "specialist",
+      specialization: "Нутритерапевт (демо)",
+    },
   ]);
 
   await db.insert(clients).values([
@@ -48,6 +58,7 @@ export async function seedDatabase() {
       diagnosis: ["Инсулинорезистентность", "Дефицит Витамина D"],
       avatar: "https://i.pravatar.cc/150?u=pat-1",
       accessibleLessons: ["kb-1"],
+      isDemo: true,
     },
     {
       id: "pat-2",
@@ -63,6 +74,7 @@ export async function seedDatabase() {
       diagnosis: ["Синдром усталости"],
       avatar: "https://i.pravatar.cc/150?u=pat-2",
       accessibleLessons: [],
+      isDemo: true,
     },
     {
       id: "pat-3",
@@ -78,6 +90,7 @@ export async function seedDatabase() {
       diagnosis: ["Гипертония", "Стресс"],
       avatar: "https://i.pravatar.cc/150?u=pat-3",
       accessibleLessons: [],
+      isDemo: true,
     },
   ]);
 

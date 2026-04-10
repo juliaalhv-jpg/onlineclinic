@@ -18,8 +18,9 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUser(id: string, data: Partial<InsertUser>): Promise<User | undefined>;
 
-  getClients(): Promise<Client[]>;
+  getClients(isDemoMode?: boolean): Promise<Client[]>;
   getClient(id: string): Promise<Client | undefined>;
   createClient(client: InsertClient): Promise<Client>;
   updateClient(id: string, data: Partial<InsertClient>): Promise<Client | undefined>;
@@ -92,7 +93,17 @@ export class DatabaseStorage implements IStorage {
     return created;
   }
 
-  async getClients(): Promise<Client[]> {
+  async updateUser(id: string, data: Partial<InsertUser>): Promise<User | undefined> {
+    const [updated] = await db.update(users).set(data).where(eq(users.id, id)).returning();
+    return updated;
+  }
+
+  async getClients(isDemoMode?: boolean): Promise<Client[]> {
+    if (isDemoMode === true) {
+      return db.select().from(clients).where(eq(clients.isDemo, true));
+    } else if (isDemoMode === false) {
+      return db.select().from(clients).where(eq(clients.isDemo, false));
+    }
     return db.select().from(clients);
   }
 
